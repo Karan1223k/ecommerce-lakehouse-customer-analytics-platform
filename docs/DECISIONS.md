@@ -27,6 +27,8 @@ Every design choice is recorded here with the reason behind it. New decisions ar
 | D21 | The Black Friday baseline is the same weekdays in the 3 prior weeks. | The data ends on Nov 30, so there is no "after" period. | 11 |
 | D22 | The analysis runs locally on exported Parquet files with DuckDB and pandas. | Free, reproducible, and uses no Databricks compute. | 11 |
 | D23 | Run costs are logged as duration and compute used, plus an estimated cost on a paid plan. | Free compute costs $0, so an estimate is the only meaningful number. | 10 |
+| D24 | Local Python is 3.12, with PySpark 4.2.0 and Delta 4.4.1. | Databricks serverless runs Python 3.12. This is the newest PySpark that Delta 4.4.1 supports. Pandas is pinned below 3 because PySpark doesn't fully support it yet. | 1 |
+| D25 | The Databricks Python SDK is used instead of the Databricks CLI. | The SDK covers everything we need, and the CLI needed an extra Homebrew trust step. | 1 |
 
 ## Known caveats (stated in the memo)
 - **Cohorts are left-censored.** Customers who bought before 2019-10-01 look like new customers.

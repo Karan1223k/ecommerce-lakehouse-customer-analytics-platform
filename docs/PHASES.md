@@ -11,7 +11,7 @@ item in its **Done when** list is ticked. Each finished phase is committed, push
 | # | Phase | Status |
 |---|---|---|
 | 0 | Project structure | ✅ Done |
-| 1 | Environment and accounts | ⚪ Not started |
+| 1 | Environment and accounts | ✅ Done |
 | 2 | Raw data and daily files | ⚪ Not started |
 | 3 | Landing zone (simulated daily arrival) | ⚪ Not started |
 | 4 | Bronze layer | ⚪ Not started |
@@ -46,15 +46,14 @@ Legend: ⚪ Not started · 🟡 In progress · ✅ Done
 **Goal:** local tools work and the free accounts are ready.
 
 **Tasks**
-- [ ] Set up the local tools: Python 3.11 with `uv`, Java 17 (for local PySpark), Docker Desktop.
-- [ ] Add `pyproject.toml` (dependencies) and a `Makefile` (`make setup`, `make test`, …).
-- [ ] Create a Kaggle account and an API token.
-- [ ] Create a Databricks Free Edition account and a personal access token.
-- [ ] Check the Free Edition limits and record them in `docs/setup/free_tier_limits.md`:
-      Volumes, Auto Loader, Jobs, tokens, compute quotas, outbound network access.
-- [ ] Write the setup steps in `docs/setup/accounts.md`.
+- [x] Set up the local tools: Python 3.12 with `uv` (matches Databricks serverless), Java 17 (for local PySpark), Docker Desktop.
+- [x] Add `pyproject.toml` (PySpark 4.2 + Delta 4.4.1) and a `Makefile` (`make setup`, `make check-env`, `make spark-check`, `make db-check`, …).
+- [x] Create a Kaggle account and an API token (`KAGGLE_API_TOKEN`), and confirm the dataset is visible.
+- [x] Create a Databricks Free Edition account and a personal access token.
+- [x] Check the Free Edition limits and record them in `docs/setup/free_tier_limits.md`.
+- [x] Write the setup steps in `docs/setup/accounts.md`.
 
-**Done when:** `make setup` works, a local Spark session starts, and the Databricks token works from the command line.
+**Done when:** `make setup` works, a local Spark session starts, and the Databricks token works from Python. ✅
 
 ---
 
