@@ -1,0 +1,34 @@
+# Decisions Log
+
+Every design choice is recorded here with the reason behind it. New decisions are added at the bottom.
+
+| # | Decision | Reason | Phase |
+|---|---|---|---|
+| D1 | Everything uses free tools. Nothing needs a credit card. | This is a portfolio project, so the cost must be $0. | 0 |
+| D2 | Databricks Free Edition is the lakehouse, and a Unity Catalog Volume is the landing zone. | Free. Using Azure Blob storage could cost money. | 1 |
+| D3 | dbt Core, not dbt Cloud. | Free and open source. | 1 |
+| D4 | Airflow 3.x runs locally in Docker. | Free. Deadline Alerts replace the SLAs that Airflow 3 removed. | 8 |
+| D5 | The Snowflake 30-day trial starts only in Phase 9. | So the trial can't expire before we use it. | 9 |
+| D6 | Data reaches Snowflake by Volume → Airflow download → `PUT` to an internal stage → `COPY INTO`. | Snowflake can't read a Databricks Volume, and an external bucket could cost money. | 9 |
+| D7 | A `SNOWFLAKE_ENABLED` switch controls the Snowflake steps. When it's off, those steps are skipped. | The pipeline keeps running after the trial ends. | 8 |
+| D8 | Snowflake evidence (screenshots, a recording, reconciliation CSVs) is kept in `docs/evidence/snowflake/`. | Proof that the Snowflake part ran after the trial account is locked. | 9 |
+| D9 | Tableau Public replaces Power BI. | Power BI Desktop only runs on Windows, and Tableau Public is free with a public link. | 12 |
+| D10 | Excel for the web is used for the workbook, with Google Sheets as the fallback. | Free with a Microsoft account. | 12 |
+| D11 | Slack incoming webhooks are used for alerts and reports. | Free and simpler to set up than email. | 6 |
+| D12 | CI runs dbt on DuckDB with a sample. | No cloud secrets or free-tier compute used in CI. | 13 |
+| D13 | Development uses a 2% sample chosen by a hash of `user_id`. | Saves compute while keeping each sampled user's full history together. | 2 |
+| D14 | One order = one `user_session` that contains at least one purchase. | The dataset has no order ID. | 7 |
+| D15 | `event_id` = a hash of all source columns, and rows with the same hash are removed as duplicates. | There is no event ID. Exact duplicate rows are treated as double-logging. | 5 |
+| D16 | A price of 0 or less, or a null price, sends the row to quarantine. | Such a price is not a valid sale. | 5 |
+| D17 | An event with a null `user_session` gets a synthetic session (a new session after 30 minutes of inactivity). | Keeps those events usable in the funnel. | 5 |
+| D18 | `dim_product` is SCD2 on price, brand and category, and the snapshot runs once for each simulated day. | Lets us look up product attributes as they were at the time of an event. Revenue comes from the event's own price. | 7 |
+| D19 | Row-count anomaly: a day more than 30% from the trailing 7-day average is flagged. At least 7 days of history are needed, and known events only produce a warning. | Black Friday would otherwise stop the pipeline. | 6 |
+| D20 | Silver uses liquid clustering on `(event_date, event_type)`. | Most queries filter by date and funnel stage. Liquid clustering avoids the small-file problem of daily partitions. | 5 |
+| D21 | The Black Friday baseline is the same weekdays in the 3 prior weeks. | The data ends on Nov 30, so there is no "after" period. | 11 |
+| D22 | The analysis runs locally on exported Parquet files with DuckDB and pandas. | Free, reproducible, and uses no Databricks compute. | 11 |
+| D23 | Run costs are logged as duration and compute used, plus an estimated cost on a paid plan. | Free compute costs $0, so an estimate is the only meaningful number. | 10 |
+
+## Known caveats (stated in the memo)
+- **Cohorts are left-censored.** Customers who bought before 2019-10-01 look like new customers.
+- **The data covers only 2 months**, so retention curves are short.
+- **The data ends on 2019-11-30**, so nothing after Black Friday can be measured.
