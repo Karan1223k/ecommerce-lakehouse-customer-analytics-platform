@@ -20,7 +20,7 @@ Every design choice is recorded here with the reason behind it. New decisions ar
 | D14 | One order = one `user_session` that contains at least one purchase. | The dataset has no order ID. | 7 |
 | D15 | `event_id` = a hash of all source columns, and rows with the same hash are removed as duplicates. | There is no event ID. Exact duplicate rows are treated as double-logging. | 5 |
 | D16 | A price of 0 or less, or a null price, sends the row to quarantine. | Such a price is not a valid sale. | 5 |
-| D17 | An event with a null `user_session` gets a synthetic session (a new session after 30 minutes of inactivity). | Keeps those events usable in the funnel. | 5 |
+| D17 | ~~An event with a null `user_session` gets a synthetic session.~~ **Revised after profiling:** rows with a null `user_session` are quarantined. | Profiling found only 12 such rows out of 110M, so building synthetic sessions isn't worth it. | 5 |
 | D18 | `dim_product` is SCD2 on price, brand and category, and the snapshot runs once for each simulated day. | Lets us look up product attributes as they were at the time of an event. Revenue comes from the event's own price. | 7 |
 | D19 | Row-count anomaly: a day more than 30% from the trailing 7-day average is flagged. At least 7 days of history are needed, and known events only produce a warning. | Black Friday would otherwise stop the pipeline. | 6 |
 | D20 | Silver uses liquid clustering on `(event_date, event_type)`. | Most queries filter by date and funnel stage. Liquid clustering avoids the small-file problem of daily partitions. | 5 |
@@ -29,8 +29,17 @@ Every design choice is recorded here with the reason behind it. New decisions ar
 | D23 | Run costs are logged as duration and compute used, plus an estimated cost on a paid plan. | Free compute costs $0, so an estimate is the only meaningful number. | 10 |
 | D24 | Local Python is 3.12, with PySpark 4.2.0 and Delta 4.4.1. | Databricks serverless runs Python 3.12. This is the newest PySpark that Delta 4.4.1 supports. Pandas is pinned below 3 because PySpark doesn't fully support it yet. | 1 |
 | D25 | The Databricks Python SDK is used instead of the Databricks CLI. | The SDK covers everything we need, and the CLI needed an extra Homebrew trust step. | 1 |
+| D26 | A session is identified by `(user_id, user_session)`, not by `user_session` alone. | Profiling: 939 session IDs are shared by more than one user. | 5 |
+| D27 | `silver.sessions` is updated with a MERGE that can change sessions from the previous day. | Profiling: 64,840 sessions cross midnight. | 5 |
+| D28 | Row counts are also checked **per event type**, and Nov 15 is flagged as a known tracking outage. | Profiling: Nov 15 has 0 purchases but 5.7M views, which is a source-side outage. KPIs for that day are marked as unreliable. | 6 |
+| D29 | The known events are the **mid-November sale (Nov 14–17)** and **Black Friday (Nov 29)**. The analysis compares both against a baseline. | Profiling: the mid-November sale is the real spike (up to 6.5M events/day against ~1.5M normally). Black Friday is a small bump. | 6, 11 |
+| D30 | View → cart rates are compared within a period, not across October and November. | Profiling: cart volume changes in steps (~20k/day in early October, ~75k/day in November), which suggests a change in how carts were tracked. | 11 |
+| D31 | The dev sample keeps users where `crc32(user_id) % 100 < 2`. | It's deterministic and fast. The result is 2,201,551 rows (2.00%). | 2 |
 
 ## Known caveats (stated in the memo)
 - **Cohorts are left-censored.** Customers who bought before 2019-10-01 look like new customers.
 - **The data covers only 2 months**, so retention curves are short.
 - **The data ends on 2019-11-30**, so nothing after Black Friday can be measured.
+- **Nov 15 has no purchases logged** (a source tracking outage), so revenue for that day is understated.
+- **Cart tracking changes over time**, so view → cart rates aren't comparable between October and November.
+- **Purchases on Nov 16–17 may include orders that should have been logged on Nov 15** (Nov 17 shows 185k purchases against ~25k normally).

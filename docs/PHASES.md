@@ -12,7 +12,7 @@ item in its **Done when** list is ticked. Each finished phase is committed, push
 |---|---|---|
 | 0 | Project structure | ✅ Done |
 | 1 | Environment and accounts | ✅ Done |
-| 2 | Raw data and daily files | ⚪ Not started |
+| 2 | Raw data and daily files | ✅ Done |
 | 3 | Landing zone (simulated daily arrival) | ⚪ Not started |
 | 4 | Bronze layer | ⚪ Not started |
 | 5 | Silver layer | ⚪ Not started |
@@ -61,14 +61,19 @@ Legend: ⚪ Not started · 🟡 In progress · ✅ Done
 **Goal:** turn the two monthly CSVs into 61 daily files plus a development sample.
 
 **Tasks**
-- [ ] `scripts/download_data.py`: download REES46 (October and November 2019) with the Kaggle API into `data/raw/`.
-- [ ] `scripts/split_daily.py`: stream the CSVs (no loading everything into memory) into `data/daily/events_YYYY-MM-DD.csv.gz`.
-- [ ] Write a manifest file (`data/daily/manifest.csv`) with the row count and checksum of each day.
-- [ ] `scripts/make_sample.py`: take a 2% sample **by hashing user_id** into `data/sample/`.
-- [ ] Write a profiling notebook (`analysis/notebooks/00_profiling.ipynb`) that counts nulls, prices of 0 or less, duplicates, null sessions and rows per day.
-- [ ] Record the findings in `docs/DECISIONS.md`.
+- [x] `scripts/download_data.py`: download REES46 (October and November 2019) with the Kaggle API into `data/raw/`.
+- [x] `scripts/split_daily.py`: stream the CSVs into `data/daily/events_YYYY-MM-DD.csv.gz`, copying each line byte for byte.
+- [x] Write a manifest file (`data/daily/manifest.csv`) with each day's row count, size and SHA-256.
+- [x] `scripts/make_sample.py`: a 2% sample **by hashing user_id** into `data/sample/`.
+- [x] Profiling notebook (`analysis/notebooks/00_profiling.ipynb`): nulls, prices, duplicates, sessions, price changes, timestamps, rows per day.
+- [x] Record the findings in `docs/DECISIONS.md` (D17 revised, D26–D31 added).
 
-**Done when:** there are 61 daily files, the manifest total matches the source row count, the sample exists, and the profiling findings are logged.
+**Results**
+- 109,950,743 rows over 61 days, an exact match with the source. The split took 2.2 minutes.
+- Sample: 2,201,551 rows (2.00%).
+- Main findings: Nov 15 is a purchase-tracking outage, the mid-November sale is the biggest spike, and 39.4% of products change price.
+
+**Done when:** there are 61 daily files, the manifest total matches the source row count, the sample exists, and the profiling findings are logged. ✅
 
 ---
 
@@ -122,7 +127,7 @@ Legend: ⚪ Not started · 🟡 In progress · ✅ Done
 **Tasks**
 - [ ] `databricks/sql/02_constraints.sql`: Delta `CHECK` constraints on silver.
 - [ ] The table `quality.dq_results` (run_id, run_date, check_name, status, observed, expected, details).
-- [ ] Row-count anomaly check: ±30% against the trailing 7-day average. It needs at least 7 days of history, and known events (such as Black Friday) produce a warning instead of a failure.
+- [ ] Row-count anomaly check: ±30% against the trailing 7-day average, **both in total and per event type** (this catches the Nov 15 purchase outage). It needs at least 7 days of history, and known events (the mid-November sale, Black Friday and the Nov 15 outage) produce a warning instead of a failure.
 - [ ] Slack alert helper (`src/ecom_lakehouse/common/alerts.py`).
 - [ ] A quality gate: a failed check stops the run.
 
@@ -196,7 +201,7 @@ Legend: ⚪ Not started · 🟡 In progress · ✅ Done
 - [ ] `02_cohorts.ipynb`: retention by week of first purchase.
 - [ ] `03_rfm.ipynb`: RFM scores.
 - [ ] `04_segmentation.ipynb`: K-means on RFM plus behaviour features, with k chosen by silhouette score and how easy the segments are to explain, and each segment given a business name.
-- [ ] `05_black_friday.ipynb`: Black Friday against the same weekdays in the 3 prior weeks.
+- [ ] `05_sale_events.ipynb`: the mid-November sale (Nov 14–17) and Black Friday (Nov 29), each against a baseline of the same weekdays in the prior weeks.
 - [ ] Save charts to `analysis/figures/`.
 
 **Done when:** every notebook runs from top to bottom and ends with a "Findings" cell.

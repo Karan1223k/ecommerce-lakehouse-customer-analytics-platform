@@ -15,6 +15,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "requests>=2.32",
     "six>=1.17.0",
+    "matplotlib>=3.11.2",
 ]
 
 [dependency-groups]
@@ -22,6 +23,8 @@ dev = [
     "pytest>=8",
     "ruff>=0.8",
     "ipykernel>=6",
+    "nbconvert>=7.17.2",
+    "nbformat>=5.11.1",
 ]
 
 [build-system]

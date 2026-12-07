@@ -3,7 +3,11 @@ data/raw/*
 data/daily/*
 data/sample/*
 bi/exports/*
+data/*.duckdb
+data/*.duckdb.wal
 !**/.gitkeep
+!data/daily/manifest.csv
+!data/sample/manifest.csv
 
 # Secrets
 .env
