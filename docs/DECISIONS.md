@@ -39,6 +39,11 @@ Every design choice is recorded here with the reason behind it. New decisions ar
 | D33 | Each delivered day gets a **JSON receipt** (rows, bytes, sha256) in a separate `control` Volume, written only after the data file's size is verified. | The receipt is the "delivery complete" signal for Bronze and the Airflow sensor, so a half-uploaded file is never processed. Keeping receipts outside `raw_events` means Auto Loader never reads them. | 3 |
 | D34 | Delivery is idempotent: if a receipt already has the same sha256, the upload is skipped. Changed content replaces the file. | Retries are always safe. A re-delivered file with new content is handled. | 3 |
 | D35 | Sample and full data land in separate folders (`raw_events/sample/` and `raw_events/full/`). | The two never mix, and switching modes is just a path change. | 3 |
+| D36 | Bronze enforces a typed schema (timestamps, 64-bit IDs, double price) and uses `_rescued_data` for values that don't fit. | Type problems are caught at the door without losing rows. The rescued JSON records the original value and the file it came from. | 4 |
+| D37 | There is one Bronze table, `ecom.bronze.events`, fed by the active mode's folder. The full-data run (Phase 10) rebuilds it from scratch. | dbt and later layers always read the same table names. The checkpoint is per mode, so sample and full never share state. | 4 |
+| D38 | Known limitation: an **extra, unnamed value at the end of a CSV row** is ignored by the CSV reader (the row itself is kept). | Seen in the rescue demo. It has no header name, so it can't be rescued. Profiling found no such rows in the real data. | 4 |
+| D39 | Code is deployed to the workspace as files plus notebooks, and jobs are defined as JSON in `databricks/jobs/` (`make deploy`). | Logic stays in a tested Python package, notebooks stay thin, and jobs are version-controlled and reproducible. | 4 |
+| D40 | Bronze uses liquid clustering on `_batch_date`. | Reprocessing and checks filter by delivery day. | 4 |
 
 ## Known caveats (stated in the memo)
 - **Cohorts are left-censored.** Customers who bought before 2019-10-01 look like new customers.

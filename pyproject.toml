@@ -47,3 +47,5 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 "*.ipynb" = ["E501", "B905"]   # analysis notebooks: long SQL/plot lines are fine
+"databricks/notebooks/*.py" = ["F821", "E402", "E501"]   # spark/dbutils/display are Databricks globals
+"tests/**/*.py" = ["E501"]   # sample CSV rows are long

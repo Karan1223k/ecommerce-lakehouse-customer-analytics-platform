@@ -1,0 +1,18 @@
+{
+  "name": "ecom_bronze",
+  "description": "Bronze: load newly delivered daily files into ecom.bronze.events with Auto Loader",
+  "max_concurrent_runs": 1,
+  "tags": {"project": "ecom-lakehouse", "layer": "bronze"},
+  "tasks": [
+    {
+      "task_key": "bronze_autoloader",
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/01_bronze_autoloader",
+        "base_parameters": {"catalog": "ecom", "mode": "sample", "repo_root": "{{repo_root}}"}
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "timeout_seconds": 3600
+    }
+  ]
+}

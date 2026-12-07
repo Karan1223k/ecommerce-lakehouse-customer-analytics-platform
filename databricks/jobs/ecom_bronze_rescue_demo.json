@@ -1,0 +1,16 @@
+{
+  "name": "ecom_bronze_rescue_demo",
+  "description": "Demo: a malformed file is ingested and its bad values land in _rescued_data",
+  "max_concurrent_runs": 1,
+  "tags": {"project": "ecom-lakehouse", "layer": "bronze", "type": "demo"},
+  "tasks": [
+    {
+      "task_key": "rescue_demo",
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/02_bronze_rescued_data_demo",
+        "base_parameters": {"catalog": "ecom", "repo_root": "{{repo_root}}"}
+      },
+      "timeout_seconds": 1800
+    }
+  ]
+}

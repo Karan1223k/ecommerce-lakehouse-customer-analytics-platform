@@ -14,7 +14,7 @@ item in its **Done when** list is ticked. Each finished phase is committed, push
 | 1 | Environment and accounts | ✅ Done |
 | 2 | Raw data and daily files | ✅ Done |
 | 3 | Landing zone (simulated daily arrival) | ✅ Done |
-| 4 | Bronze layer | ⚪ Not started |
+| 4 | Bronze layer | ✅ Done |
 | 5 | Silver layer | ⚪ Not started |
 | 6 | Data quality framework | ⚪ Not started |
 | 7 | Gold star schema with dbt | ⚪ Not started |
@@ -99,12 +99,21 @@ Legend: ⚪ Not started · 🟡 In progress · ✅ Done
 **Goal:** raw events land in Delta, loaded incrementally and with nothing lost.
 
 **Tasks**
-- [ ] `databricks/notebooks/01_bronze_autoloader.py`: Auto Loader with an explicit schema, `_rescued_data` and `trigger(availableNow=True)`.
-- [ ] Add the metadata columns `_source_file`, `_ingested_at` and `_batch_date`.
-- [ ] Keep the logic in `src/ecom_lakehouse/bronze/`; the notebook only calls it.
-- [ ] Malformed-row demo: a deliberately broken file sends its rows to `_rescued_data`.
+- [x] `src/ecom_lakehouse/bronze/ingest.py`: typed schema, Auto Loader stream, metadata columns, `run_bronze()`.
+- [x] `databricks/notebooks/01_bronze_autoloader.py`: a thin notebook that calls the package. Auto Loader with `trigger(availableNow=True)` and `_rescued_data`.
+- [x] Metadata columns: `_source_file`, `_file_modified_at`, `_batch_date` and `_ingested_at`.
+- [x] Checkpoint in the `ecom.ops.checkpoints` Volume, one per mode.
+- [x] `databricks/notebooks/02_bronze_rescued_data_demo.py`: a deliberately broken file shows that bad values are rescued.
+- [x] Deployment: `scripts/deploy_databricks.py` (code + notebooks + jobs from `databricks/jobs/*.json`) and `scripts/run_job.py`.
+- [x] Unit tests for parsing and metadata (`tests/unit/test_bronze.py`, local Spark).
 
-**Done when:** `bronze.events` holds 3 days, running again loads 0 new rows, and the rescued-data demo works.
+**Results**
+- First run: **72,412 rows from 3 sample days, matching the manifest exactly**, 0 rescued, 66 s on serverless.
+- Rerun: **0 new rows** (27 s).
+- Rescue demo: 5 of 5 rows kept. 3 broken values rescued (text price, text IDs, bad date format). An extra unnamed value is ignored (D38).
+- 11 unit tests passing.
+
+**Done when:** `bronze.events` holds 3 days, running again loads 0 new rows, and the rescued-data demo works. ✅
 
 ---
 
@@ -120,10 +129,12 @@ Legend: ⚪ Not started · 🟡 In progress · ✅ Done
   - send rows with a price of 0 or less, or a null price, to quarantine
 - [ ] Tables: `silver.events` (loaded with a MERGE on `event_id`), `silver.events_quarantine` and `silver.sessions`.
 - [ ] Liquid clustering on `(event_date, event_type)`.
-- [ ] `databricks/notebooks/03_time_travel_demo.py`: reprocess one day and show `DESCRIBE HISTORY`, `VERSION AS OF` and `RESTORE`.
+- [ ] `databricks/notebooks/04_time_travel_demo.py`: reprocess one day and show `DESCRIBE HISTORY`, `VERSION AS OF` and `RESTORE`.
 - [ ] pytest unit tests for every transform (`tests/unit/`).
 
-**Done when:** reloading the same day leaves the row counts unchanged, the unit tests pass, and the time-travel demo is recorded.
+- [ ] **Stress test:** run one full real day (Nov 16, 6.5M rows) through Bronze and Silver once, and record the time and compute used, to check the full run fits the free quota.
+
+**Done when:** reloading the same day leaves the row counts unchanged, the unit tests pass, the time-travel demo is recorded and the stress test is logged.
 
 ---
 

@@ -1,4 +1,4 @@
-.PHONY: help setup check-env spark-check db-check db-setup upload data download split sample profile lint test clean
+.PHONY: help setup check-env spark-check db-check db-setup deploy job upload data download split sample profile lint test clean
 
 help:            ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -19,6 +19,12 @@ db-check:        ## Verify the Databricks token works
 
 db-setup:        ## Create the Databricks catalog, schemas and volumes
 	uv run python scripts/run_sql.py databricks/sql/00_setup.sql
+
+deploy:          ## Deploy code, notebooks and jobs to Databricks
+	uv run python scripts/deploy_databricks.py
+
+job:             ## Run a Databricks job: make job NAME=ecom_bronze [ARGS="--param mode=full"]
+	uv run python scripts/run_job.py $(NAME) $(ARGS)
 
 upload:          ## Deliver one day to Databricks: make upload DATE=2019-10-01 [MODE=full]
 	uv run python scripts/upload_day.py --date $(DATE) $(if $(MODE),--mode $(MODE),)
