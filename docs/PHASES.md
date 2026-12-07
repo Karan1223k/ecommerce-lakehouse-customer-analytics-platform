@@ -13,7 +13,7 @@ item in its **Done when** list is ticked. Each finished phase is committed, push
 | 0 | Project structure | ✅ Done |
 | 1 | Environment and accounts | ✅ Done |
 | 2 | Raw data and daily files | ✅ Done |
-| 3 | Landing zone (simulated daily arrival) | ⚪ Not started |
+| 3 | Landing zone (simulated daily arrival) | ✅ Done |
 | 4 | Bronze layer | ⚪ Not started |
 | 5 | Silver layer | ⚪ Not started |
 | 6 | Data quality framework | ⚪ Not started |
@@ -81,11 +81,17 @@ Legend: ⚪ Not started · 🟡 In progress · ✅ Done
 **Goal:** drop one day of data at a time into Databricks storage.
 
 **Tasks**
-- [ ] `databricks/sql/00_setup.sql`: create the catalog `ecom` and the schemas `landing`, `bronze`, `silver`, `gold`, `quality` and `ops`, plus the Volume `ecom.landing.raw_events`.
-- [ ] `scripts/upload_day.py --date YYYY-MM-DD [--sample]`: upload one day with the Databricks SDK to `/Volumes/ecom/landing/raw_events/dt=YYYY-MM-DD/`.
-- [ ] Make the upload idempotent: skip the file if it's already there with the same checksum.
+- [x] `databricks/sql/00_setup.sql`: catalog `ecom`; schemas `landing`, `bronze`, `silver`, `gold`, `quality` and `ops`; Volumes `landing.raw_events`, `landing.control` and `ops.checkpoints` (`make db-setup`).
+- [x] `scripts/run_sql.py`: runs any SQL file on the SQL warehouse, one statement at a time.
+- [x] `scripts/upload_day.py --date | --start/--end [--mode sample|full] [--force]` (`make upload DATE=...`).
+- [x] Idempotent delivery: a JSON receipt with the sha256 is written after the file size is verified, and a repeat delivery is skipped.
+- [x] Unit tests for paths and the upload decision (`tests/unit/test_landing.py`).
 
-**Done when:** one day uploads from the command line, and running the upload again changes nothing.
+**Results**
+- Sample day uploaded in 11.5 s and skipped on rerun in 2.9 s. `--force` replaced it.
+- Full-size day (1,244,245 rows, 51.5 MB) uploaded in 29.7 s.
+
+**Done when:** one day uploads from the command line, and running the upload again changes nothing. ✅
 
 ---
 

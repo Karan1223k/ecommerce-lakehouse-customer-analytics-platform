@@ -35,6 +35,10 @@ Every design choice is recorded here with the reason behind it. New decisions ar
 | D29 | The known events are the **mid-November sale (Nov 14–17)** and **Black Friday (Nov 29)**. The analysis compares both against a baseline. | Profiling: the mid-November sale is the real spike (up to 6.5M events/day against ~1.5M normally). Black Friday is a small bump. | 6, 11 |
 | D30 | View → cart rates are compared within a period, not across October and November. | Profiling: cart volume changes in steps (~20k/day in early October, ~75k/day in November), which suggests a change in how carts were tracked. | 11 |
 | D31 | The dev sample keeps users where `crc32(user_id) % 100 < 2`. | It's deterministic and fast. The result is 2,201,551 rows (2.00%). | 2 |
+| D32 | The `ecom` catalog is created with SQL (`CREATE CATALOG`), which uses Free Edition's default storage. | The API call failed because the metastore has no storage root, but SQL works and keeps the setup scripted. | 3 |
+| D33 | Each delivered day gets a **JSON receipt** (rows, bytes, sha256) in a separate `control` Volume, written only after the data file's size is verified. | The receipt is the "delivery complete" signal for Bronze and the Airflow sensor, so a half-uploaded file is never processed. Keeping receipts outside `raw_events` means Auto Loader never reads them. | 3 |
+| D34 | Delivery is idempotent: if a receipt already has the same sha256, the upload is skipped. Changed content replaces the file. | Retries are always safe. A re-delivered file with new content is handled. | 3 |
+| D35 | Sample and full data land in separate folders (`raw_events/sample/` and `raw_events/full/`). | The two never mix, and switching modes is just a path change. | 3 |
 
 ## Known caveats (stated in the memo)
 - **Cohorts are left-censored.** Customers who bought before 2019-10-01 look like new customers.

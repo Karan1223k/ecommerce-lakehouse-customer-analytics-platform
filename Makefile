@@ -1,4 +1,4 @@
-.PHONY: help setup check-env spark-check db-check data download split sample profile lint test clean
+.PHONY: help setup check-env spark-check db-check db-setup upload data download split sample profile lint test clean
 
 help:            ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -16,6 +16,12 @@ spark-check:     ## Start a local Spark + Delta session and run a tiny job
 
 db-check:        ## Verify the Databricks token works
 	uv run python scripts/check_databricks.py
+
+db-setup:        ## Create the Databricks catalog, schemas and volumes
+	uv run python scripts/run_sql.py databricks/sql/00_setup.sql
+
+upload:          ## Deliver one day to Databricks: make upload DATE=2019-10-01 [MODE=full]
+	uv run python scripts/upload_day.py --date $(DATE) $(if $(MODE),--mode $(MODE),)
 
 data: download split sample  ## Download, split and sample the dataset
 
