@@ -24,15 +24,25 @@ def main() -> int:
     if args.job not in jobs:
         raise SystemExit(f"Job {args.job!r} not found. Run scripts/deploy_databricks.py first.")
 
-    start = time.time()
-    run = w.jobs.run_now_and_wait(jobs[args.job], notebook_params=params or None)
+    run_id = w.jobs.run_now(jobs[args.job], notebook_params=params or None).run_id
+    # Poll ourselves: the SDK's waiter backs off to long sleeps and raises on a failed run,
+    # which hides the task output we want to print.
+    while True:
+        run = w.jobs.get_run(run_id)
+        if run.state.life_cycle_state.value in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR"):
+            break
+        time.sleep(5)
     state = run.state.result_state.value if run.state.result_state else run.state.life_cycle_state
-    print(f"{args.job}: {state} in {time.time() - start:.0f}s  ({run.run_page_url})")
+    print(f"{args.job}: {state} in {(run.run_duration or 0) / 1000:.0f}s  ({run.run_page_url})")
 
     for task in run.tasks or []:
+        result = task.state.result_state.value if task.state.result_state else ""
+        if result in ("UPSTREAM_FAILED", "SKIPPED"):
+            print(f"[{task.task_key}] {result}")
+            continue
         out = w.jobs.get_run_output(task.run_id)
         if out.error:
-            print(f"[{task.task_key}] ERROR: {out.error}\n{out.error_trace or ''}")
+            print(f"[{task.task_key}] ERROR: {out.error}")
         elif out.notebook_output and out.notebook_output.result:
             try:
                 result = json.loads(out.notebook_output.result)

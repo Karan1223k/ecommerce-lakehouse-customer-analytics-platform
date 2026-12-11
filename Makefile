@@ -1,4 +1,4 @@
-.PHONY: help setup check-env spark-check db-check db-setup deploy job bronze silver stress upload data download split sample profile lint test clean
+.PHONY: help setup check-env spark-check db-check db-setup deploy job bronze silver stress quality slack-secret upload data download split sample profile lint test clean
 
 help:            ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -34,6 +34,12 @@ silver:          ## Process new Bronze days into Silver on Databricks
 
 stress:          ## Stress test: Nov 16 full day through Bronze and Silver (separate tables)
 	uv run python scripts/run_job.py ecom_stress_test
+
+quality:         ## Run the data quality gate on newly processed days
+	uv run python scripts/run_job.py ecom_quality_gate
+
+slack-secret:    ## Copy SLACK_WEBHOOK_URL from .env to Databricks secrets and send a test
+	uv run python scripts/set_slack_secret.py
 
 upload:          ## Deliver one day to Databricks: make upload DATE=2019-10-01 [MODE=full]
 	uv run python scripts/upload_day.py --date $(DATE) $(if $(MODE),--mode $(MODE),)

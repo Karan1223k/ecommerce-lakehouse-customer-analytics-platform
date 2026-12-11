@@ -20,6 +20,12 @@ from datetime import date
 from pyspark.sql import Column, DataFrame, SparkSession
 from pyspark.sql import functions as F
 
+from ecom_lakehouse.quality.constraints import (
+    EVENTS_CONSTRAINTS,
+    SESSIONS_CONSTRAINTS,
+    apply_constraints,
+)
+
 SOURCE_COLUMNS = [
     "event_time", "event_type", "product_id", "category_id", "category_code",
     "brand", "price", "user_id", "user_session",
@@ -243,6 +249,8 @@ def create_tables(spark: SparkSession, t: SilverTables) -> None:
     spark.sql(QUARANTINE_DDL.format(table=t.quarantine))
     spark.sql(SESSIONS_DDL.format(table=t.sessions))
     spark.sql(BATCH_LOG_DDL.format(table=t.batch_log))
+    apply_constraints(spark, t.events, EVENTS_CONSTRAINTS)
+    apply_constraints(spark, t.sessions, SESSIONS_CONSTRAINTS)
 
 
 def pending_batches(spark: SparkSession, t: SilverTables) -> list[date]:

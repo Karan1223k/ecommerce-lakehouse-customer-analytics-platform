@@ -1,0 +1,43 @@
+{
+  "name": "ecom_dq_demo",
+  "description": "Demo: a deliberately broken day (Oct 22) must fail the quality gate and alert Slack. Expected result: FAILED",
+  "max_concurrent_runs": 1,
+  "tags": {
+    "project": "ecom-lakehouse",
+    "layer": "quality",
+    "type": "demo"
+  },
+  "tasks": [
+    {
+      "task_key": "make_bad_day",
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/06_bad_day_demo",
+        "base_parameters": {
+          "catalog": "ecom",
+          "repo_root": "{{repo_root}}"
+        }
+      },
+      "timeout_seconds": 1800
+    },
+    {
+      "task_key": "quality_gate",
+      "depends_on": [
+        {
+          "task_key": "make_bad_day"
+        }
+      ],
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/05_quality_gate",
+        "base_parameters": {
+          "catalog": "ecom",
+          "repo_root": "{{repo_root}}",
+          "suffix": "_dqdemo",
+          "mode": "dqdemo",
+          "batch_dates": "2019-10-22",
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "timeout_seconds": 1800
+    }
+  ]
+}

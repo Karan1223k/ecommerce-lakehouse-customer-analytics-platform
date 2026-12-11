@@ -1,0 +1,26 @@
+{
+  "name": "ecom_quality_gate",
+  "description": "Data quality gate: check every newly processed day; fail and alert on bad data",
+  "max_concurrent_runs": 1,
+  "tags": {
+    "project": "ecom-lakehouse",
+    "layer": "quality"
+  },
+  "tasks": [
+    {
+      "task_key": "quality_gate",
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/05_quality_gate",
+        "base_parameters": {
+          "catalog": "ecom",
+          "repo_root": "{{repo_root}}",
+          "suffix": "",
+          "mode": "sample",
+          "batch_dates": "",
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "timeout_seconds": 1800
+    }
+  ]
+}

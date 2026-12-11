@@ -138,17 +138,22 @@ Legend: ⚪ Not started · 🟡 In progress · ✅ Done
 
 ---
 
-## Phase 6: Data quality framework
+## Phase 6: Data quality framework ✅
 **Goal:** bad data stops the pipeline and sends an alert.
 
 **Tasks**
-- [ ] `databricks/sql/02_constraints.sql`: Delta `CHECK` constraints on silver.
-- [ ] The table `quality.dq_results` (run_id, run_date, check_name, status, observed, expected, details).
-- [ ] Row-count anomaly check: ±30% against the trailing 7-day average, **both in total and per event type** (this catches the Nov 15 purchase outage). It needs at least 7 days of history, and known events (the mid-November sale, Black Friday and the Nov 15 outage) produce a warning instead of a failure.
-- [ ] Slack alert helper (`src/ecom_lakehouse/common/alerts.py`).
-- [ ] A quality gate: a failed check stops the run.
+- [x] Delta `CHECK` constraints on `silver.events` and `silver.sessions`, applied by Silver (`quality/constraints.py`, D51).
+- [x] The table `quality.dq_results` (run_id, run_date, check_name, status, observed, expected, details).
+- [x] Checks per day: receipt rows, Silver reconciliation, quarantine rate, unique `event_id`, events on their delivery day.
+- [x] Volume anomaly check against the previous 7 normal days, **in total and per event type**. Thresholds come from a simulation on all 61 days: ±30% on full data, ±40% on the sample (D49). Known events only warn and are left out of the baseline (D47). Carts only warn (D48).
+- [x] Slack alert helper (`src/ecom_lakehouse/common/alerts.py`), with the webhook kept in a Databricks secret (`make slack-secret`).
+- [x] A quality gate that stops the run on any failure, and is retry-safe (D50).
+- [x] `ecom_pipeline` job: Bronze → Silver → quality gate.
+- [x] Bad-day demo (`ecom_dq_demo`), which fails on purpose.
 
-**Done when:** a deliberately bad day fails the gate, writes to `dq_results` and sends a Slack alert.
+**Done when:** a deliberately bad day fails the gate, writes to `dq_results` and sends a Slack alert. ✅ (the Slack step goes live once the webhook is added)
+
+**Results:** all 61 sample days give 492 pass, **0 fail**, 29 warn (the Nov 15 outage was caught). The broken day was stopped by 3 failures. See `docs/data_quality.md`.
 
 ---
 

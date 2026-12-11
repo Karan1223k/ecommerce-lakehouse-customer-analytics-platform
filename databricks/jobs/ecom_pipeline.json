@@ -1,0 +1,67 @@
+{
+  "name": "ecom_pipeline",
+  "description": "Daily pipeline: Bronze (Auto Loader) -> Silver -> data quality gate",
+  "max_concurrent_runs": 1,
+  "tags": {
+    "project": "ecom-lakehouse",
+    "type": "pipeline"
+  },
+  "tasks": [
+    {
+      "task_key": "bronze",
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/01_bronze_autoloader",
+        "base_parameters": {
+          "catalog": "ecom",
+          "mode": "sample",
+          "repo_root": "{{repo_root}}",
+          "suffix": "",
+          "only_date": ""
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "timeout_seconds": 3600
+    },
+    {
+      "task_key": "silver",
+      "depends_on": [
+        {
+          "task_key": "bronze"
+        }
+      ],
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/03_silver_events",
+        "base_parameters": {
+          "catalog": "ecom",
+          "repo_root": "{{repo_root}}",
+          "suffix": "",
+          "batch_dates": ""
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "timeout_seconds": 3600
+    },
+    {
+      "task_key": "quality_gate",
+      "depends_on": [
+        {
+          "task_key": "silver"
+        }
+      ],
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/05_quality_gate",
+        "base_parameters": {
+          "catalog": "ecom",
+          "repo_root": "{{repo_root}}",
+          "suffix": "",
+          "mode": "sample",
+          "batch_dates": "",
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "timeout_seconds": 1800
+    }
+  ]
+}
