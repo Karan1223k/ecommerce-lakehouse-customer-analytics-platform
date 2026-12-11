@@ -151,7 +151,7 @@ Legend: ⚪ Not started · 🟡 In progress · ✅ Done
 - [x] `ecom_pipeline` job: Bronze → Silver → quality gate.
 - [x] Bad-day demo (`ecom_dq_demo`), which fails on purpose.
 
-**Done when:** a deliberately bad day fails the gate, writes to `dq_results` and sends a Slack alert. ✅ (the Slack step goes live once the webhook is added)
+**Done when:** a deliberately bad day fails the gate, writes to `dq_results` and sends a Slack alert. ✅ The demo alert reached Slack from Databricks.
 
 **Results:** all 61 sample days give 492 pass, **0 fail**, 29 warn (the Nov 15 outage was caught). The broken day was stopped by 3 failures. See `docs/data_quality.md`.
 

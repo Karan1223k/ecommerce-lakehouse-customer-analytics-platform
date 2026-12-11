@@ -44,7 +44,7 @@ The warnings are exactly the explained ones: the sale days, Black Friday, Nov 4,
 changes, and **Nov 15 purchases at -100%** (the outage was caught).
 
 **Deliberately broken day** (`ecom_dq_demo`, Oct 22 with 80% of purchases removed and 8% of views
-at price 0): the gate **failed** and the job stopped, with 3 failures:
+at price 0): the gate **failed**, the job stopped and a Slack alert was sent, with 3 failures:
 
 | Check | Observed | Expected |
 |---|---|---|
