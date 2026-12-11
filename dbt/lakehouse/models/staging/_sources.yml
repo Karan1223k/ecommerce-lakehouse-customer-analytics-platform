@@ -1,0 +1,10 @@
+version: 2
+sources:
+  - name: silver
+    description: Clean Silver tables written by the PySpark pipeline (Phase 5).
+    schema: silver
+    tables:
+      - name: events
+        description: One row per real event (deduplicated, quarantine removed).
+      - name: sessions
+        description: One row per visit, keyed by (user_id, user_session).

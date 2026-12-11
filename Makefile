@@ -1,4 +1,4 @@
-.PHONY: help setup check-env spark-check db-check db-setup deploy job bronze silver stress quality slack-secret upload data download split sample profile lint test clean
+.PHONY: help setup check-env spark-check db-check db-setup deploy job bronze silver stress quality slack-secret dbt-build dbt-ci dbt-docs dbt-backfill ci-fixtures upload data download split sample profile lint test clean
 
 help:            ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -40,6 +40,25 @@ quality:         ## Run the data quality gate on newly processed days
 
 slack-secret:    ## Copy SLACK_WEBHOOK_URL from .env to Databricks secrets and send a test
 	uv run python scripts/set_slack_secret.py
+
+DBT = cd dbt/lakehouse && uv run --env-file ../../.env dbt
+
+dbt-build:       ## Build and test the Gold layer on Databricks (dbt)
+	$(DBT) build --profiles-dir .
+
+dbt-ci:          ## Build and test the Gold layer offline on DuckDB fixtures (no cloud)
+	uv run python scripts/build_ci_db.py
+	cd dbt/lakehouse && uv run dbt build --target ci --profiles-dir . --target-path target_ci
+
+dbt-docs:        ## Generate and open the dbt docs site (lineage graph)
+	$(DBT) docs generate --profiles-dir .
+	$(DBT) docs serve --profiles-dir . --port 8081
+
+dbt-backfill:    ## Replay the product snapshot day by day: make dbt-backfill START=2019-10-01 END=2019-11-30
+	uv run --env-file .env python scripts/dbt_snapshot_backfill.py --start $(START) --end $(END)
+
+ci-fixtures:     ## Export a small real Silver slice to tests/fixtures (for dbt-ci)
+	uv run python scripts/export_ci_fixtures.py
 
 upload:          ## Deliver one day to Databricks: make upload DATE=2019-10-01 [MODE=full]
 	uv run python scripts/upload_day.py --date $(DATE) $(if $(MODE),--mode $(MODE),)

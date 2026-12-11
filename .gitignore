@@ -12,7 +12,9 @@ data/*.duckdb.wal
 # Secrets
 .env
 *.pem
-dbt/**/profiles.yml
+# dbt profiles.yml is committed: it only reads environment variables
+dbt/**/*.duckdb
+dbt/**/*.duckdb.wal
 
 # Python
 __pycache__/
@@ -30,6 +32,7 @@ derby.log
 
 # dbt
 dbt/**/target/
+dbt/**/target_ci/
 dbt/**/dbt_packages/
 dbt/**/logs/
 
@@ -41,3 +44,4 @@ airflow/config/
 .DS_Store
 .vscode/
 .idea/
+dbt/**/.user.yml

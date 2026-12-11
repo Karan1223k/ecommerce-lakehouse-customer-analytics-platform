@@ -1,0 +1,90 @@
+version: 2
+models:
+  - name: dim_date
+    description: One row per day of the dataset, with known events (sales, holiday, outage).
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+      - name: day_of_week
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
+                quote: false
+  - name: dim_category
+    description: One row per category code, split into levels.
+    columns:
+      - name: category_key
+        data_tests: [unique, not_null]
+      - name: category_code
+        data_tests: [unique, not_null]
+  - name: dim_product
+    description: SCD2 product dimension (price, brand, category history). One row per version.
+    columns:
+      - name: product_key
+        data_tests: [unique, not_null]
+      - name: product_id
+        data_tests: [not_null]
+      - name: category_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_category')
+                field: category_key
+  - name: dim_user
+    description: One row per user, with first/last activity and lifetime value.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+  - name: fct_events
+    description: One row per event, with the product version valid at the event time.
+    data_tests:
+      - row_count_anomaly:
+          arguments:
+            date_column: event_date
+          config:
+            severity: warn
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: event_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: user_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_user')
+                field: user_id
+      - name: product_key
+        description: Every event must find exactly one product version.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: category_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_category')
+                field: category_key
+  - name: fct_orders
+    description: One row per order (a visit with at least one purchase, D14).
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_user')
+                field: user_id
+      - name: revenue
+        data_tests: [not_null]

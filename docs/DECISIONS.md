@@ -1,6 +1,6 @@
-# Decisions Log
+# Decisions
 
-Every design choice is recorded here with the reason behind it. New decisions are added at the bottom.
+Every design choice I made, and why. New ones go at the bottom. When I changed my mind after seeing the data, the old decision stays in with a note, so the history is visible.
 
 | # | Decision | Reason | Phase |
 |---|---|---|---|
@@ -11,7 +11,7 @@ Every design choice is recorded here with the reason behind it. New decisions ar
 | D5 | The Snowflake 30-day trial starts only in Phase 9. | So the trial can't expire before we use it. | 9 |
 | D6 | Data reaches Snowflake by Volume → Airflow download → `PUT` to an internal stage → `COPY INTO`. | Snowflake can't read a Databricks Volume, and an external bucket could cost money. | 9 |
 | D7 | A `SNOWFLAKE_ENABLED` switch controls the Snowflake steps. When it's off, those steps are skipped. | The pipeline keeps running after the trial ends. | 8 |
-| D8 | Snowflake evidence (screenshots, a recording, reconciliation CSVs) is kept in `docs/evidence/snowflake/`. | Proof that the Snowflake part ran after the trial account is locked. | 9 |
+| D8 | Proof of the Snowflake runs (screenshots and the reconciliation numbers) goes straight into the README. | Shows the Snowflake part really ran, even after the trial account is locked. | 9 |
 | D9 | Tableau Public replaces Power BI. | Power BI Desktop only runs on Windows, and Tableau Public is free with a public link. | 12 |
 | D10 | Excel for the web is used for the workbook, with Google Sheets as the fallback. | Free with a Microsoft account. | 12 |
 | D11 | Slack incoming webhooks are used for alerts and reports. | Free and simpler to set up than email. | 6 |
@@ -58,6 +58,19 @@ Every design choice is recorded here with the reason behind it. New decisions ar
 | D52 | Quarantine rate: over 1% warns, over 5% fails. | Normal days are ~0.1%, and the peak sale day was 0.66%. | 6 |
 | D53 | Slack: the webhook is kept in `.env` and the Databricks secret scope `ecom`. Failures alert and stop the job, warnings send an info message, and a clean run is silent. With no webhook the message is printed, so the pipeline never breaks because of alerting. | No secrets in code, and no alert fatigue. | 6 |
 | D54 | The bad-day demo uses separate `_dqdemo` tables and a `control/dqdemo` receipts folder. | The gate is proven on a realistic failure without touching real data. | 6 |
+| D55 | dbt Core 1.12 with dbt-databricks 1.13 and dbt-duckdb 1.11. The `databricks-sdk` pin is relaxed to `>=0.100` (it resolves to 0.157). | The current dbt-databricks needs an SDK below 0.158. Everything our scripts use exists in that version, and every script was rechecked after the change. | 7 |
+| D56 | `profiles.yml` is committed. It contains only `env_var()` calls, and `make dbt-*` loads `.env`. | Anyone can run the project after filling in `.env`, and no secret is ever in git. | 7 |
+| D57 | Schemas: `staging` (views and intermediate models), `snapshots` (SCD2) and `gold` (dimensions, facts, marts, seed). A custom `generate_schema_name` uses these names as is. | Clean, readable names in Unity Catalog instead of dbt's default `gold_staging`. | 7 |
+| D58 | Cross-database macros (`surrogate_key`, `day_of_week_iso`, `day_name`, `safe_divide`, plus dbt's `dateadd`/`datediff`/`date_trunc`/`split_part`) keep one set of SQL for Databricks and DuckDB. | The CI target tests the real models, not a copy. | 7 |
+| D59 | The SCD2 snapshot query is written **inline** with `var('as_of')` and replayed once per simulated day. It uses the check strategy with `updated_at = state_date`. | The first version read from a view, and the view had the date frozen into it, so every replay saw all 61 days. This was caught by checking the validity dates after two days. The inline query applies the date on each run, and versions start on the day the change was seen. | 7 |
+| D60 | Product versions are **daily**. Changes within a day aren't separate versions, and revenue uses the event's own price. | On the 2% sample, 87.6% of events match their version's price exactly (93.6% on the small CI slice). The rest are prices that changed during the day. | 7 |
+| D61 | The first version of each product has `valid_from = 1900-01-01`. | Events before a product's first snapshot still find a version (0 events without a product version). | 7 |
+| D62 | `order_date` = the UTC `event_date` from Silver, never a cast of the timestamp. DuckDB sessions are pinned to UTC. | The CI run found an order dated 2019-12-01: the laptop's time zone (UTC+5:30) had moved late-evening UTC orders into the next day. | 7 |
+| D63 | RFM: R and M are quintiles, and F uses fixed bands (1, 2, 3, 4, 5+ orders). There are 8 named segments. | Most buyers have one order, so quintiles on F would split equal values at random. | 7 |
+| D64 | `mart_funnel` adds `category_main = 'ALL'` rows. | Distinct visits can't be added up across categories, so the overall funnel is computed separately. | 7 |
+| D65 | Cohorts are **weekly**, by the week of the first order. | With only 2 months of data, monthly cohorts would give 2 points. | 7 |
+| D66 | The CI fixtures are every 20th sampled user with their full history (113,631 events, 7.7 MB of Parquet) in `tests/fixtures`. | It's real data, so sessions, orders and cohorts stay complete, and it's small enough for git and fast in CI. | 7 |
+| D67 | `fct_events` is incremental (new Silver rows by `loaded_at`, MERGE on `event_id`) and liquid clustered on `(event_date, event_type)`. | Daily runs only process the new day, and the largest table stays fast to filter. | 7 |
 
 ## Known caveats (stated in the memo)
 - **Cohorts are left-censored.** Customers who bought before 2019-10-01 look like new customers.

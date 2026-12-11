@@ -1,0 +1,7 @@
+event_date,event_name,event_type,kpis_reliable
+2019-11-04,National Unity Day (public holiday),holiday,true
+2019-11-14,Mid-November sale,sale,true
+2019-11-15,Mid-November sale + purchase tracking outage,outage,false
+2019-11-16,Mid-November sale (peak),sale,true
+2019-11-17,Mid-November sale (includes Nov 15 purchase backlog),sale,true
+2019-11-29,Black Friday,sale,true

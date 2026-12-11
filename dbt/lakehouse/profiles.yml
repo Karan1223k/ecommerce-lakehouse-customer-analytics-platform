@@ -1,0 +1,20 @@
+# No secrets here: everything comes from environment variables (.env, loaded by `make dbt-*`).
+ecom_lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: databricks
+      catalog: "{{ env_var('ECOM_CATALOG', 'ecom') }}"
+      schema: gold
+      host: "{{ env_var('DATABRICKS_HOST') | replace('https://', '') }}"
+      http_path: "{{ env_var('DATABRICKS_WAREHOUSE_HTTP_PATH') }}"
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"
+      threads: 4
+    ci:
+      # Runs the same models on DuckDB against small fixture files: no cloud, no secrets.
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', 'ci.duckdb') }}"
+      schema: gold
+      threads: 4
+      settings:
+        TimeZone: UTC  # same as Databricks; otherwise dates follow the laptop's time zone

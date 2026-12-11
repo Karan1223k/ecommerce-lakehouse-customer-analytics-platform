@@ -1,0 +1,17 @@
+version: 2
+seeds:
+  - name: known_events
+    description: >
+      Days known to be unusual (sales, holidays, tracking outages). Same list as the Silver
+      quality gate (src/ecom_lakehouse/quality/checks.py). kpis_reliable = false marks days whose
+      KPIs should not be trusted (Nov 15: purchases were not tracked).
+    config:
+      column_types: {event_date: date, event_name: string, event_type: string, kpis_reliable: boolean}
+    columns:
+      - name: event_date
+        data_tests: [unique, not_null]
+      - name: event_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [holiday, sale, outage]

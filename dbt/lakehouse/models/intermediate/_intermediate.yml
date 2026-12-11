@@ -1,0 +1,10 @@
+version: 2
+models:
+  - name: int_product_daily_state
+    description: >
+      One row per product per day it was seen, with its attributes at the last event of that
+      day. Feeds the snap_product snapshot (SCD2).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [product_id, event_date]

@@ -1,0 +1,22 @@
+version: 2
+models:
+  - name: stg_events
+    description: Events from silver.events with a session key added.
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: event_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [view, cart, purchase]
+      - name: price
+        data_tests: [not_null]
+      - name: session_key
+        data_tests: [not_null]
+  - name: stg_sessions
+    description: Visits from silver.sessions.
+    columns:
+      - name: session_key
+        data_tests: [unique, not_null]

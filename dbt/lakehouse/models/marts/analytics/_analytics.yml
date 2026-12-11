@@ -1,0 +1,32 @@
+version: 2
+models:
+  - name: mart_daily_kpis
+    description: Daily traffic, funnel, orders, revenue and conversion. Check kpis_reliable.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+  - name: mart_funnel
+    description: View -> cart -> purchase funnel of visits per day and category ('ALL' = every category).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [event_date, category_main]
+  - name: mart_cohort_retention
+    description: Weekly buyer cohorts and the share who order again N weeks later.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [cohort_week, week_number]
+    columns:
+      - name: retention_rate
+        data_tests: [not_null]
+  - name: mart_rfm
+    description: RFM scores and segment for every buyer.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Champions, Loyal, Promising big spenders, New customers, At risk, Lost big spenders, Needs attention, Hibernating]

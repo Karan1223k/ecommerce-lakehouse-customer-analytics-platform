@@ -1,0 +1,45 @@
+name: ecom_lakehouse
+version: "1.0.0"
+profile: ecom_lakehouse
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+vars:
+  # Upper bound for the product snapshot. The backfill runs the snapshot once per simulated
+  # day with --vars '{as_of: 2019-10-01}'. The default takes everything (the latest state).
+  as_of: "9999-12-31"
+
+models:
+  ecom_lakehouse:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: gold
+      +materialized: table
+      core:
+        +tags: [core]
+      analytics:
+        +tags: [analytics]
+
+seeds:
+  ecom_lakehouse:
+    +schema: gold
+
+snapshots:
+  ecom_lakehouse:
+    +schema: snapshots
+
+tests:
+  ecom_lakehouse:
+    +severity: error
