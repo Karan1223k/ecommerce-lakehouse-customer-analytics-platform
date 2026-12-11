@@ -1,0 +1,16 @@
+{
+  "name": "ecom_time_travel_demo",
+  "description": "Demo: simulate a bad load on a copy of silver.events and undo it with Delta RESTORE",
+  "max_concurrent_runs": 1,
+  "tags": {"project": "ecom-lakehouse", "layer": "silver", "type": "demo"},
+  "tasks": [
+    {
+      "task_key": "time_travel",
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/04_time_travel_demo",
+        "base_parameters": {"catalog": "ecom"}
+      },
+      "timeout_seconds": 1800
+    }
+  ]
+}

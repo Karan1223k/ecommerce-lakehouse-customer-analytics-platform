@@ -44,6 +44,12 @@ Every design choice is recorded here with the reason behind it. New decisions ar
 | D38 | Known limitation: an **extra, unnamed value at the end of a CSV row** is ignored by the CSV reader (the row itself is kept). | Seen in the rescue demo. It has no header name, so it can't be rescued. Profiling found no such rows in the real data. | 4 |
 | D39 | Code is deployed to the workspace as files plus notebooks, and jobs are defined as JSON in `databricks/jobs/` (`make deploy`). | Logic stays in a tested Python package, notebooks stay thin, and jobs are version-controlled and reproducible. | 4 |
 | D40 | Bronze uses liquid clustering on `_batch_date`. | Reprocessing and checks filter by delivery day. | 4 |
+| D41 | Silver writes the cleaned batch to a **stage table** once, and every later step reads that table. | Serverless compute can't cache DataFrames, so without it Bronze would be read and cleaned 3–4 times per run. | 5 |
+| D42 | The MERGE into `silver.events` is **insert-only** and joins on `event_date` as well as `event_id`. | A re-delivered or reprocessed event is never duplicated or overwritten. `event_date` lets liquid clustering skip files. | 5 |
+| D43 | Sessions touched by a batch are **recomputed from `silver.events`**, not incremented. | Recomputing gives the same answer on every rerun (adding counts would double them). It also fixes visits that cross midnight. | 5 |
+| D44 | `ops.silver_batch_log` records rows in, quarantined, duplicates and valid for each delivery day. Days not in the log are "pending". | Every row can be accounted for (in = valid + duplicates + quarantined), and the log drives incremental runs. | 5 |
+| D45 | `event_id` is hashed **after** trimming and lower-casing, using microseconds since epoch for time and a `\N` marker for nulls. | "Apple " and "apple" count as the same event. The hash doesn't depend on the time zone, and null values can't collide. | 5 |
+| D46 | Notebooks take a `suffix` parameter (for example `_stress`) that writes to separate tables and checkpoints. | Tests on full data never mix with the real tables and can be dropped afterwards. | 5 |
 
 ## Known caveats (stated in the memo)
 - **Cohorts are left-censored.** Customers who bought before 2019-10-01 look like new customers.

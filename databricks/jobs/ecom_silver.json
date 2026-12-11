@@ -1,0 +1,18 @@
+{
+  "name": "ecom_silver",
+  "description": "Silver: clean, deduplicate and quarantine new Bronze days, then update sessions",
+  "max_concurrent_runs": 1,
+  "tags": {"project": "ecom-lakehouse", "layer": "silver"},
+  "tasks": [
+    {
+      "task_key": "silver_events",
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/03_silver_events",
+        "base_parameters": {"catalog": "ecom", "repo_root": "{{repo_root}}", "suffix": "", "batch_dates": ""}
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "timeout_seconds": 3600
+    }
+  ]
+}

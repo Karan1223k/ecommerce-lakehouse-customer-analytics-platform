@@ -15,10 +15,15 @@
 dbutils.widgets.text("catalog", "ecom")
 dbutils.widgets.dropdown("mode", "sample", ["sample", "full"])
 dbutils.widgets.text("repo_root", "")
+dbutils.widgets.text("suffix", "")  # e.g. "_stress" writes to bronze.events_stress instead
+dbutils.widgets.text("only_date", "")  # e.g. "2019-11-16" loads just that day's folder
 
 catalog = dbutils.widgets.get("catalog")
 mode = dbutils.widgets.get("mode")
 repo_root = dbutils.widgets.get("repo_root")
+suffix = dbutils.widgets.get("suffix").strip()
+only_date = dbutils.widgets.get("only_date").strip()
+table = f"{catalog}.bronze.events{suffix}"
 
 # COMMAND ----------
 
@@ -28,13 +33,15 @@ import sys
 sys.path.insert(0, f"{repo_root}/src")
 from ecom_lakehouse.bronze.ingest import checkpoint_path, landing_path, run_bronze
 
+source = landing_path(catalog, mode) + (f"dt={only_date}/" if only_date else "")
 result = run_bronze(
     spark,
-    source=landing_path(catalog, mode),
-    table=f"{catalog}.bronze.events",
-    checkpoint=checkpoint_path(catalog, f"bronze_events_{mode}"),
+    source=source,
+    table=table,
+    checkpoint=checkpoint_path(catalog, f"bronze_events_{mode}{suffix}"),
 )
 result["mode"] = mode
+result["source"] = source
 print(json.dumps(result, indent=2))
 
 # COMMAND ----------
@@ -49,7 +56,7 @@ summary = spark.sql(f"""
            count(_rescued_data)                             AS rescued_rows,
            count(DISTINCT _source_file)                     AS files,
            max(_ingested_at)                                AS last_loaded
-    FROM {catalog}.bronze.events
+    FROM {table}
     GROUP BY _batch_date ORDER BY _batch_date
 """)
 display(summary)

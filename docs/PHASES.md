@@ -117,24 +117,24 @@ Legend: ⚪ Not started · 🟡 In progress · ✅ Done
 
 ---
 
-## Phase 5: Silver layer
+## Phase 5: Silver layer ✅
 **Goal:** clean, deduplicated events and sessions that can be reloaded safely.
 
 **Tasks**
-- [ ] Write pure, testable transforms in `src/ecom_lakehouse/silver/`:
-  - cast types and normalise timestamps to UTC
-  - fill missing category codes and brands with `"unknown"`
-  - build `event_id` as a hash of all source columns, then deduplicate on it
-  - give events with a null `user_session` a synthetic session (30 minutes of inactivity starts a new one)
-  - send rows with a price of 0 or less, or a null price, to quarantine
-- [ ] Tables: `silver.events` (loaded with a MERGE on `event_id`), `silver.events_quarantine` and `silver.sessions`.
-- [ ] Liquid clustering on `(event_date, event_type)`.
-- [ ] `databricks/notebooks/04_time_travel_demo.py`: reprocess one day and show `DESCRIBE HISTORY`, `VERSION AS OF` and `RESTORE`.
-- [ ] pytest unit tests for every transform (`tests/unit/`).
+- [x] Pure, testable transforms in `src/ecom_lakehouse/silver/transform.py`:
+  - trim and lower-case text, DECIMAL price, UTC `event_date`
+  - fill missing category codes and brands with `"unknown"`, and add `category_main`
+  - build `event_id` as a null-safe sha256 of all source columns, then deduplicate on it
+  - quarantine (with reasons) rows with a price of 0 or less or null, a null `user_session` (D17), missing keys, a bad event type or rescued data
+- [x] Tables: `silver.events` (insert-only MERGE on `event_id`), `silver.events_quarantine`, `silver.sessions` and `ops.silver_batch_log` (reconciliation per day).
+- [x] Liquid clustering on `(event_date, event_type)`.
+- [x] `databricks/notebooks/04_time_travel_demo.py`: a simulated bad load, `DESCRIBE HISTORY`, `VERSION AS OF` and `RESTORE`.
+- [x] pytest unit tests for every rule and the whole pipeline (21 tests, `tests/unit/test_silver.py`).
+- [x] **Stress test:** Nov 16 (6.5M rows) through Bronze and Silver. See `docs/stress_test.md`.
 
-- [ ] **Stress test:** run one full real day (Nov 16, 6.5M rows) through Bronze and Silver once, and record the time and compute used, to check the full run fits the free quota.
+**Done when:** reloading the same day leaves the row counts unchanged, the unit tests pass, the time-travel demo is recorded and the stress test is logged. ✅
 
-**Done when:** reloading the same day leaves the row counts unchanged, the unit tests pass, the time-travel demo is recorded and the stress test is logged.
+**Results (sample, Oct 1–4):** 100,862 Bronze rows → 100,714 events + 53 duplicates + 95 quarantined (21,441 sessions), balanced every day. A rerun inserts 0 rows. Oct 4 updated 24 sessions that started on Oct 3.
 
 ---
 

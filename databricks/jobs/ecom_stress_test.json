@@ -1,0 +1,25 @@
+{
+  "name": "ecom_stress_test",
+  "description": "Stress test: the biggest full day (Nov 16, 6.5M rows) through Bronze and Silver, in separate _stress tables",
+  "max_concurrent_runs": 1,
+  "tags": {"project": "ecom-lakehouse", "type": "stress-test"},
+  "tasks": [
+    {
+      "task_key": "bronze",
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/01_bronze_autoloader",
+        "base_parameters": {"catalog": "ecom", "mode": "full", "repo_root": "{{repo_root}}", "suffix": "_stress", "only_date": "2019-11-16"}
+      },
+      "timeout_seconds": 3600
+    },
+    {
+      "task_key": "silver",
+      "depends_on": [{"task_key": "bronze"}],
+      "notebook_task": {
+        "notebook_path": "{{repo_root}}/notebooks/03_silver_events",
+        "base_parameters": {"catalog": "ecom", "repo_root": "{{repo_root}}", "suffix": "_stress", "batch_dates": ""}
+      },
+      "timeout_seconds": 3600
+    }
+  ]
+}

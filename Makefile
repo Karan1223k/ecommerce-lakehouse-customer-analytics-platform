@@ -1,4 +1,4 @@
-.PHONY: help setup check-env spark-check db-check db-setup deploy job upload data download split sample profile lint test clean
+.PHONY: help setup check-env spark-check db-check db-setup deploy job bronze silver stress upload data download split sample profile lint test clean
 
 help:            ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -25,6 +25,15 @@ deploy:          ## Deploy code, notebooks and jobs to Databricks
 
 job:             ## Run a Databricks job: make job NAME=ecom_bronze [ARGS="--param mode=full"]
 	uv run python scripts/run_job.py $(NAME) $(ARGS)
+
+bronze:          ## Load new delivered files into Bronze on Databricks
+	uv run python scripts/run_job.py ecom_bronze
+
+silver:          ## Process new Bronze days into Silver on Databricks
+	uv run python scripts/run_job.py ecom_silver
+
+stress:          ## Stress test: Nov 16 full day through Bronze and Silver (separate tables)
+	uv run python scripts/run_job.py ecom_stress_test
 
 upload:          ## Deliver one day to Databricks: make upload DATE=2019-10-01 [MODE=full]
 	uv run python scripts/upload_day.py --date $(DATE) $(if $(MODE),--mode $(MODE),)
