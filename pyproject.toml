@@ -52,7 +52,7 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.isort]
 known-third-party = ["databricks"]   # the repo's databricks/ folder is not a Python package
-known-first-party = ["ecom_lakehouse"]
+known-first-party = ["ecom_lakehouse", "ecom_helpers"]
 
 [tool.ruff.lint.per-file-ignores]
 "*.ipynb" = ["E501", "B905"]   # analysis notebooks: long SQL/plot lines are fine

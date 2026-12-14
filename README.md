@@ -6,7 +6,7 @@ The data is the public REES46 dataset from a large online electronics and applia
 
 Everything runs on free tiers. Total cost so far: $0.
 
-It's still in progress. Bronze, Silver, the quality checks and the dbt Gold layer are done. Next up are Airflow, a small Snowflake add-on, the full 110M-row run, the analysis and the dashboards. Every design choice, and why I made it, is in [docs/DECISIONS.md](docs/DECISIONS.md).
+It's still in progress. Bronze, Silver, the quality checks, the dbt Gold layer and the Airflow scheduling are done. Next up are a small Snowflake add-on, the full 110M-row run, the analysis and the dashboards. Every design choice, and why I made it, is in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## How it works
 
@@ -17,6 +17,8 @@ daily CSV files
    -> Silver: cleaned, deduplicated, bad rows quarantined, sessions built
    -> quality gate: 9 checks per day, Slack alert and stop on failure
    -> Gold (dbt): star schema + KPI, funnel, cohort and RFM tables
+   -> Slack message with the day's numbers
+(Airflow runs all of this once per day)
    -> analysis notebooks, Tableau Public, Excel
 ```
 
@@ -95,6 +97,40 @@ There are 65 dbt tests: keys, relationships (every event has to find its date, u
 
 The same SQL also runs offline on DuckDB against a small real slice of the data in `tests/fixtures` (113K events), so the models can be tested with no cloud account at all. That slice is what CI will use.
 
+## Airflow
+
+Airflow 3.4 runs locally in Docker and has one DAG, `ecom_daily`, that does a whole day start to finish:
+
+```
+deliver the day's file -> wait for its receipt -> Databricks job (Bronze, Silver, quality gate)
+  -> dbt build -> Snowflake steps (switched off for now) -> Slack message with the day's numbers
+```
+
+A few choices worth explaining:
+
+- Days run one at a time, in order. A visit can run past midnight and product prices build on the day before, so Oct 3 can't go before Oct 2.
+- If the quality gate fails, the Databricks task fails and nothing after it runs, so bad data never reaches Gold.
+- Every task retries twice with growing waits (1 min, then 2, up to 10). The Databricks job only retries once, because a failed quality check won't pass the second time either. Any task that still fails posts to Slack, and a run that takes longer than 45 minutes gets a Deadline Alert.
+- dbt lives in its own virtualenv inside the Airflow image. Airflow and dbt pin different versions of the same libraries and they don't get along in one environment.
+- If a day is rerun after later days already went through, dbt skips the product snapshot for that run. Otherwise old prices would get recorded as fresh changes.
+
+The daily Slack message looks like this:
+
+```
+Daily numbers for Tue 01 Oct 2019
+Revenue $132,968
+Orders 320, from 271 buyers
+Visits 5,258
+Conversion 6.09% of visits ended in an order
+Average order $415.53
+```
+
+From the second day on it also compares each number with the average of up to seven normal days before it, and it says so when a day can't be trusted (like the Nov 15 outage).
+
+To check it really works, I saved row counts and totals for every table, wiped everything the pipeline had built on Databricks, and replayed all 61 days through Airflow from an empty start. All 22 numbers came back identical, down to the cent: 2,193,596 events, 457,775 visits, 28,631 orders, $10,340,247.86 revenue, 200,133 product versions and the same 8 customer segments. Each day took about 3 minutes.
+
+It also got tested on real problems I didn't plan. My laptop went to sleep in the middle of the replay, Airflow lost track of a running dbt task, marked it failed, sent the alert and retried it fine. Overnight Docker's clock drifted 12 minutes behind and every task got rejected with "Invalid auth token" until it synced again. And to test failures on purpose there's a `break_delivery` switch: a run started with it fails at the first step, retries after 1.5 and then 3.3 minutes, gives up, blocks everything after it and posts to Slack.
+
 ## Running it
 
 You'll need Python 3.12, [uv](https://docs.astral.sh/uv/), Java 17, a free [Databricks Free Edition](https://www.databricks.com/learn/free-edition) account and a Kaggle API token. Copy `.env.example` to `.env` and fill it in (`make setup` does the copy for you).
@@ -109,6 +145,8 @@ make upload DATE=2019-10-01
 make job NAME=ecom_pipeline      # Bronze -> Silver -> quality gate
 make dbt-build      # Gold layer on Databricks
 make dbt-ci         # Gold layer offline on DuckDB
+make airflow-up     # Airflow in Docker, UI on http://localhost:8080
+make airflow-backfill START=2019-10-01 END=2019-11-30   # replay days through Airflow
 make test           # Python unit tests
 ```
 
@@ -119,6 +157,9 @@ A few things that tripped me up:
 - New Databricks Free Edition accounts sometimes refuse to run anything ("runs disabled", "organization not active") until you click **Verify identity** at the top of the workspace. It's free and doesn't ask for a card.
 - On Free Edition the catalog has to be created with SQL; the API call fails. `make db-setup` already does it that way.
 - Free Edition has daily compute limits. If you go over, compute just pauses until the next day. Nothing gets charged.
+- In Airflow 3, a paused DAG won't run backfills either, so unpause `ecom_daily` first. Since its dates end in 2019, unpausing doesn't schedule anything new.
+- All the Airflow containers need the same `AIRFLOW_JWT_SECRET` (any random string in `.env`). Without it each one makes up its own key and tasks fail with "Invalid auth token".
+- On a Mac, keep the laptop awake during a long replay (`caffeinate -i`). If it sleeps, running tasks get marked failed and retried, and Docker's clock can drift behind, which also shows up as "Invalid auth token". Restarting Docker Desktop fixes the clock.
 - For Slack alerts, make an app at api.slack.com/apps (from scratch), give it the `incoming-webhook` scope, install it to a channel, put the URL in `SLACK_WEBHOOK_URL` and run `make slack-secret`. Without it, alerts are just printed.
 
 ## Where things are
@@ -126,7 +167,8 @@ A few things that tripped me up:
 - `src/ecom_lakehouse/` has the pipeline logic as a normal Python package, so it can be tested on a laptop. The notebooks in `databricks/notebooks/` just call it.
 - `databricks/jobs/` has the job definitions as JSON, deployed with `make deploy`.
 - `dbt/lakehouse/` is the Gold layer.
-- `scripts/` has the command-line tools (download, split, upload a day, run a job, snapshot backfill).
+- `airflow/` has the Docker setup, the `ecom_daily` DAG and its helpers.
+- `scripts/` has the command-line tools (download, split, upload a day, run a job, snapshot backfill, reset the cloud tables, fingerprint them).
 - `tests/` has the unit tests and the small data slice for offline dbt runs.
 - `docs/DECISIONS.md` has every decision with its reason.
 

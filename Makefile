@@ -1,4 +1,4 @@
-.PHONY: help setup check-env spark-check db-check db-setup deploy job bronze silver stress quality slack-secret dbt-build dbt-ci dbt-docs dbt-backfill ci-fixtures upload data download split sample profile lint test clean
+.PHONY: help setup check-env spark-check db-check db-setup deploy job bronze silver stress quality slack-secret dbt-build dbt-ci dbt-docs dbt-backfill ci-fixtures airflow-up airflow-down airflow-backfill upload data download split sample profile lint test clean
 
 help:            ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -59,6 +59,18 @@ dbt-backfill:    ## Replay the product snapshot day by day: make dbt-backfill ST
 
 ci-fixtures:     ## Export a small real Silver slice to tests/fixtures (for dbt-ci)
 	uv run python scripts/export_ci_fixtures.py
+
+AIRFLOW = docker compose --env-file .env -f airflow/docker-compose.yaml
+
+airflow-up:      ## Start Airflow in Docker (UI on http://localhost:8080)
+	$(AIRFLOW) up -d --build
+
+airflow-down:    ## Stop Airflow (keeps its database)
+	$(AIRFLOW) down
+
+airflow-backfill: ## Replay days through ecom_daily: make airflow-backfill START=2019-10-01 END=2019-11-30
+	$(AIRFLOW) exec airflow-scheduler airflow backfill create --dag-id ecom_daily \
+		--from-date $(START) --to-date $(END) --max-active-runs 1
 
 upload:          ## Deliver one day to Databricks: make upload DATE=2019-10-01 [MODE=full]
 	uv run python scripts/upload_day.py --date $(DATE) $(if $(MODE),--mode $(MODE),)
