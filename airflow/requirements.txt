@@ -1,3 +1,5 @@
 apache-airflow-providers-databricks
 databricks-sdk
 python-dotenv
+snowflake-connector-python
+databricks-sql-connector

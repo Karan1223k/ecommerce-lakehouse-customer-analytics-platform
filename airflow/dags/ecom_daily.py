@@ -12,14 +12,12 @@ import os
 from datetime import date, datetime, timedelta
 
 from airflow.providers.databricks.operators.databricks import DatabricksRunNowOperator
-from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.providers.standard.operators.python import ShortCircuitOperator
 from airflow.sdk import AsyncCallback, DeadlineAlert, DeadlineReference, Param, dag, task
 
 from ecom_helpers import ReceiptSensor, notify_failure
 
 MODE = os.getenv("DATA_MODE", "sample")
-SNOWFLAKE_ENABLED = os.getenv("SNOWFLAKE_ENABLED", "false").lower() == "true"
 DEADLINE_MINUTES = 45
 
 default_args = {
@@ -92,10 +90,42 @@ def ecom_daily():
 
     snowflake_enabled = ShortCircuitOperator(
         task_id="snowflake_enabled",
-        python_callable=lambda: SNOWFLAKE_ENABLED,
+        # read at run time, so flipping SNOWFLAKE_ENABLED in .env + restart is all it takes
+        python_callable=lambda: os.getenv("SNOWFLAKE_ENABLED", "false").lower() == "true",
         ignore_downstream_trigger_rules=False,  # only skip the Snowflake branch
     )
-    snowflake_finance = EmptyOperator(task_id="snowflake_finance")  # filled in Phase 9
+
+    # Finance copy in Snowflake: load the day, rebuild the finance models, then check both
+    # sides match to the cent. A mismatch fails the run (and posts to Slack).
+    @task
+    def snowflake_load(ds=None) -> dict:
+        from ecom_lakehouse.export.snowflake import load_day
+
+        return load_day(date.fromisoformat(ds))
+
+    @task
+    def snowflake_dbt() -> None:
+        import logging
+
+        from ecom_helpers import run_dbt_finance
+
+        run_dbt_finance(logging.getLogger("dbt"))
+
+    @task
+    def snowflake_reconcile(ds=None) -> str:
+        from ecom_lakehouse.export.snowflake import reconcile
+
+        day = date.fromisoformat(ds)
+        rows = reconcile(day, day)
+        bad = [r for r in rows if not r.matches]
+        for r in rows:
+            print(f"{r.check_name}: databricks={r.databricks} snowflake={r.snowflake}")
+        if bad:
+            raise ValueError(
+                f"Snowflake doesn't match Databricks for {ds}: "
+                + ", ".join(f"{r.check_name} {r.databricks} vs {r.snowflake}" for r in bad)
+            )
+        return f"{len(rows)} checks match"
 
     @task(trigger_rule="none_failed")
     def kpi_report(ds=None) -> str:
@@ -115,7 +145,7 @@ def ecom_daily():
     built = dbt_build()
     report = kpi_report()
     delivered >> wait_for_receipt >> pipeline >> built >> snowflake_enabled
-    snowflake_enabled >> snowflake_finance >> report
+    snowflake_enabled >> snowflake_load() >> snowflake_dbt() >> snowflake_reconcile() >> report
     built >> report
 
 

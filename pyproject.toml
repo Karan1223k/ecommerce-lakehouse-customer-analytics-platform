@@ -23,6 +23,7 @@ dbt = [
     "dbt-core>=1.11",
     "dbt-databricks>=1.11",
     "dbt-duckdb>=1.9",
+    "dbt-snowflake>=1.11",
 ]
 dev = [
     "pytest>=8",
@@ -30,6 +31,10 @@ dev = [
     "ipykernel>=6",
     "nbconvert>=7.17.2",
     "nbformat>=5.11.1",
+]
+snowflake = [
+    "databricks-sql-connector>=4",
+    "snowflake-connector-python>=3.12",
 ]
 
 [build-system]

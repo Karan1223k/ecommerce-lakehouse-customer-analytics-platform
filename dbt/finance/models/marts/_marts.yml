@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: fin_daily_revenue
+    description: Orders, buyers and revenue per day, split into new and returning customers.
+    columns:
+      - name: order_date
+        data_tests: [unique, not_null]
+      - name: revenue
+        data_tests: [not_null]
+  - name: fin_revenue_by_category_month
+    description: Revenue per category per month, with share of the month and rank.
+    data_tests:
+      - dbt_utils_free_unique_combo:
+          arguments:
+            columns: [month, category_main]
+  - name: fin_aov_trend
+    description: Average order value per day, 7-day version and change against the week before.
+    columns:
+      - name: order_date
+        data_tests: [unique, not_null]

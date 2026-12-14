@@ -1,4 +1,4 @@
-.PHONY: help setup check-env spark-check db-check db-setup deploy job bronze silver stress quality slack-secret dbt-build dbt-ci dbt-docs dbt-backfill ci-fixtures airflow-up airflow-down airflow-backfill upload data download split sample profile lint test clean
+.PHONY: help setup check-env spark-check db-check db-setup deploy job bronze silver stress quality slack-secret dbt-build dbt-ci dbt-docs dbt-backfill ci-fixtures airflow-up airflow-down airflow-backfill snowflake-check dbt-finance snowflake-backfill upload data download split sample profile lint test clean
 
 help:            ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -61,6 +61,17 @@ ci-fixtures:     ## Export a small real Silver slice to tests/fixtures (for dbt-
 	uv run python scripts/export_ci_fixtures.py
 
 AIRFLOW = docker compose --env-file .env -f airflow/docker-compose.yaml
+
+SF = uv run --group snowflake --group dbt --env-file .env
+
+snowflake-check: ## Check the Snowflake key-pair login works
+	$(SF) python -W ignore -c "from ecom_lakehouse.export.snowflake import snowflake_conn; print(snowflake_conn().cursor().execute('select current_user(), current_role(), current_warehouse()').fetchone())"
+
+dbt-finance:     ## Build the finance models on Snowflake
+	cd dbt/finance && SNOWFLAKE_PRIVATE_KEY_ABS=$(CURDIR)/.secrets/snowflake_rsa_key.p8 uv run --group dbt --env-file ../../.env dbt build --profiles-dir .
+
+snowflake-backfill: ## Load days into Snowflake + reconcile: make snowflake-backfill START=2019-10-01 END=2019-11-30
+	$(SF) python -W ignore scripts/snowflake_backfill.py --start $(START) --end $(END)
 
 airflow-up:      ## Start Airflow in Docker (UI on http://localhost:8080)
 	$(AIRFLOW) up -d --build

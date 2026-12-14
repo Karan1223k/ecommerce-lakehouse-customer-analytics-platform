@@ -107,3 +107,16 @@ def run_dbt_daily(day: str, log) -> None:
         log.info(line)
     if proc.returncode != 0:
         raise RuntimeError(f"dbt build failed for {day} (exit {proc.returncode})")
+
+
+def run_dbt_finance(log) -> None:
+    """dbt build for the finance project on Snowflake (small, so it rebuilds everything)."""
+    cmd = [
+        DBT_BIN, "build", "--profiles-dir", ".",
+        "--target-path", "/tmp/dbt_finance/target", "--log-path", "/tmp/dbt_finance/logs",
+    ]
+    proc = subprocess.run(cmd, cwd="/opt/project/dbt/finance", capture_output=True, text=True)
+    for line in proc.stdout.splitlines():
+        log.info(line)
+    if proc.returncode != 0:
+        raise RuntimeError(f"dbt build for finance failed (exit {proc.returncode})")

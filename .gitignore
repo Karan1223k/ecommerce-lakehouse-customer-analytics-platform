@@ -45,3 +45,6 @@ airflow/config/
 .vscode/
 .idea/
 dbt/**/.user.yml
+
+# local keys (Snowflake key pair)
+.secrets/

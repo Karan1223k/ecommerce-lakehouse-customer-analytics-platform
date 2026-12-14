@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Gold tables copied from Databricks, one day at a time, by the ecom_daily DAG.
+    schema: raw
+    tables:
+      - name: orders
+        description: One row per order (gold.fct_orders). An order is a visit with at least one purchase.
+      - name: order_lines
+        description: One row per purchased item (purchase events from gold.fct_events).
