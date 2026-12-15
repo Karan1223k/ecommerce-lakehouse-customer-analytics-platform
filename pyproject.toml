@@ -31,6 +31,7 @@ dev = [
     "ipykernel>=6",
     "nbconvert>=7.17.2",
     "nbformat>=5.11.1",
+    "scikit-learn>=1.10.0",
 ]
 snowflake = [
     "databricks-sql-connector>=4",
