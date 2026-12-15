@@ -37,6 +37,13 @@ BASELINE_DAYS = 7
 # Carts only warn: cart tracking changes in steps several times (D30), so a jump there says
 # more about the tracking than about the business.
 WARN_ONLY_METRICS = {"cart"}
+# A day with no purchases at all fails, even on a known event day. On a store doing ~20k orders a
+# day that's a broken tracker or a half-delivered file, not a quiet day. The only way past it is
+# to look into it and add the day here with the reason, so it then warns instead (D86).
+REVIEWED_ZERO_PURCHASE_DAYS: dict[date, str] = {
+    date(2019, 11, 15): "purchases missing from the source file itself (checked raw CSV), "
+                        "can't be recovered",
+}
 QUARANTINE_WARN, QUARANTINE_FAIL = 0.01, 0.05
 
 DQ_RESULTS_DDL = """
@@ -106,6 +113,18 @@ def check_quarantine_rate(d: date, rows_in: int, quarantined: int) -> CheckResul
 def check_zero(d: date, name: str, observed: int, details: str) -> CheckResult:
     return CheckResult(d, name, "pass" if observed == 0 else "fail", observed, "= 0",
                        "" if observed == 0 else details)
+
+
+def check_purchases_present(d: date, purchases: int) -> CheckResult:
+    if purchases > 0:
+        return CheckResult(d, "purchases_present", "pass", purchases, "> 0", "")
+    reviewed = REVIEWED_ZERO_PURCHASE_DAYS.get(d)
+    if reviewed:
+        return CheckResult(d, "purchases_present", "warn", 0, "> 0",
+                           f"0 purchases, reviewed: {reviewed}")
+    return CheckResult(d, "purchases_present", "fail", 0, "> 0",
+                       "0 purchases logged. Look into it; if it's real, add the day to "
+                       "REVIEWED_ZERO_PURCHASE_DAYS")
 
 
 def check_volume(
@@ -212,6 +231,7 @@ def run_checks(
         results.append(check_zero(d, "event_id_unique", dup_ids, f"{dup_ids:,} repeated event_ids"))
         results.append(check_zero(d, "events_on_delivery_day", wrong_day,
                                   f"{wrong_day:,} events dated outside their delivery day"))
+        results.append(check_purchases_present(d, daily.get(d, {}).get("purchase", 0)))
         results.extend(check_volume(d, daily, volume_threshold))
     return results
 

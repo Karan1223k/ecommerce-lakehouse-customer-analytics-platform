@@ -18,7 +18,8 @@ from airflow.sdk import AsyncCallback, DeadlineAlert, DeadlineReference, Param, 
 from ecom_helpers import ReceiptSensor, notify_failure
 
 MODE = os.getenv("DATA_MODE", "sample")
-DEADLINE_MINUTES = 45
+# Counted from when a run is queued, so raise it for a long backfill (days wait in line).
+DEADLINE_MINUTES = int(os.getenv("DEADLINE_MINUTES", "45"))
 
 default_args = {
     "retries": 2,
@@ -75,6 +76,11 @@ def ecom_daily():
     pipeline = DatabricksRunNowOperator(
         task_id="bronze_silver_quality",
         job_name="ecom_pipeline",
+        # the job defaults to the sample, this makes it follow DATA_MODE
+        notebook_params={"mode": MODE},
+        # By default it remembers the old job run, so rerunning a day "succeeds" without doing
+        # anything. Bronze and Silver are safe to run twice, so always start a fresh one.
+        durable=False,
         polling_period_seconds=15,
         retries=1,
     )

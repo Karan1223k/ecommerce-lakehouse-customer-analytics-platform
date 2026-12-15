@@ -16,6 +16,7 @@ x-airflow: &airflow
     AIRFLOW__API__BASE_URL: http://localhost:8080
     # every container has to sign and check task tokens with the same key
     AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_JWT_SECRET}  # lets the UI read task logs
     AIRFLOW_CONN_DATABRICKS_DEFAULT: '{"conn_type": "databricks", "host": "${DATABRICKS_HOST}", "password": "${DATABRICKS_TOKEN}"}'
     # the key file lives in the mounted repo; inside the container it needs the full path
     SNOWFLAKE_PRIVATE_KEY_PATH: /opt/project/.secrets/snowflake_rsa_key.p8

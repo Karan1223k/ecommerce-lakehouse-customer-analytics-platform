@@ -1,10 +1,11 @@
 """Wipe everything the pipeline built on Databricks, so a replay starts from nothing.
 
 Drops the Bronze/Silver/Gold tables, quality results, the dbt schemas, the Bronze checkpoint
-and the delivered files + receipts for one mode. Local files in data/ are never touched,
+and the delivered files + receipts for the chosen mode. With --snowflake it also empties the
+finance copy. Local files in data/ are never touched,
 and everything removed here gets rebuilt by replaying the days.
 
-    uv run python scripts/reset_env.py --mode sample --yes
+    make reset MODE=all
 """
 
 import argparse
@@ -41,7 +42,8 @@ def remove_dir(w, path: str) -> int:
 
 def main() -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("--mode", choices=["sample", "full"], required=True)
+    p.add_argument("--mode", choices=["sample", "full", "all"], required=True)
+    p.add_argument("--snowflake", action="store_true", help="also empty the Snowflake tables")
     p.add_argument("--yes", action="store_true", help="really do it")
     args = p.parse_args()
     if not args.yes:
@@ -58,12 +60,21 @@ def main() -> int:
         print(f"dropped schema {CATALOG}.{s}")
 
     vol = f"/Volumes/{CATALOG}"
-    for path in (
-        f"{vol}/ops/checkpoints/bronze_events_{args.mode}",
-        f"{vol}/landing/raw_events/{args.mode}",
-        f"{vol}/landing/control/{args.mode}",
-    ):
-        print(f"removed {remove_dir(w, path)} files from {path}")
+    for mode in ("sample", "full") if args.mode == "all" else (args.mode,):
+        for path in (
+            f"{vol}/ops/checkpoints/bronze_events_{mode}",
+            f"{vol}/landing/raw_events/{mode}",
+            f"{vol}/landing/control/{mode}",
+        ):
+            print(f"removed {remove_dir(w, path)} files from {path}")
+
+    if args.snowflake:
+        from ecom_lakehouse.export.snowflake import snowflake_conn
+
+        with snowflake_conn() as sf:
+            for t in ("raw.orders", "raw.order_lines", "audit.reconciliation"):
+                sf.cursor().execute(f"TRUNCATE TABLE IF EXISTS {t}")
+                print(f"emptied snowflake {t}")
     return 0
 
 

@@ -7,6 +7,7 @@ import pytest
 from ecom_lakehouse.common.alerts import format_dq_message, send_slack
 from ecom_lakehouse.quality.checks import (
     CheckResult,
+    check_purchases_present,
     check_quarantine_rate,
     check_receipt,
     check_reconciliation,
@@ -85,6 +86,18 @@ def test_nov15_outage_is_caught_but_only_warns_because_it_is_known():
     r = by_name(check_volume(nov15, daily))
     assert r["volume_purchase"].status == "warn"
     assert "outage" in r["volume_purchase"].details
+
+
+def test_zero_purchases_fail_even_on_a_sale_day():
+    assert check_purchases_present(D, 20).status == "pass"
+    assert check_purchases_present(D, 0).status == "fail"
+    # Black Friday is a known event, but zero purchases there still has to stop the run
+    assert check_purchases_present(date(2019, 11, 29), 0).status == "fail"
+
+
+def test_reviewed_zero_purchase_day_only_warns():
+    r = check_purchases_present(date(2019, 11, 15), 0)
+    assert r.status == "warn" and "reviewed" in r.details
 
 
 def test_cart_jump_only_warns():

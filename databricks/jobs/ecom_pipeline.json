@@ -2,6 +2,9 @@
   "name": "ecom_pipeline",
   "description": "Daily pipeline: Bronze (Auto Loader) -> Silver -> data quality gate",
   "max_concurrent_runs": 1,
+  "queue": {
+    "enabled": true
+  },
   "tags": {
     "project": "ecom-lakehouse",
     "type": "pipeline"

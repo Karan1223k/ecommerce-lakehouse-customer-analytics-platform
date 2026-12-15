@@ -11,6 +11,7 @@
 # MAGIC | `quarantine_rate` | <= 1% (warn), > 5% fails | warn / fail |
 # MAGIC | `event_id_unique` | no repeated `event_id` | fail |
 # MAGIC | `events_on_delivery_day` | every event is dated on its delivery day | fail |
+# MAGIC | `purchases_present` | at least one purchase, even on a sale day | fail (only reviewed days like Nov 15 warn) |
 # MAGIC | `volume_total/view/purchase/cart` | within ±30% (full) / ±40% (sample) of the previous 7 normal days | fail (known events and carts only warn) |
 # MAGIC
 # MAGIC Results go to `quality.dq_results`. Any **fail** sends a Slack alert and stops the job.

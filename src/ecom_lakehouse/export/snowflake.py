@@ -6,6 +6,8 @@ Per day:
   2. write them to Parquet, PUT them on the internal stage
   3. delete that day in Snowflake and COPY the files in, in one transaction, so a rerun never
      doubles anything
+An order can get more items after midnight (even days later), which changes an older order. So
+each day also brings along any older order that today's purchases touched, and replaces it.
 Reconciliation compares row counts and revenue per day on both sides with zero tolerance.
 """
 
@@ -26,7 +28,10 @@ TABLES = {
     "orders": (
         """SELECT order_id, user_id, order_time, order_date, items, distinct_products,
                   revenue, order_number, is_first_order
-           FROM {catalog}.gold.fct_orders WHERE order_date = DATE'{day}'""",
+           FROM {catalog}.gold.fct_orders
+           WHERE order_date = DATE'{day}'
+              OR order_id IN (SELECT session_key FROM {catalog}.gold.fct_events
+                              WHERE event_type = 'purchase' AND event_date = DATE'{day}')""",
         "order_date",
         """CREATE TABLE IF NOT EXISTS raw.orders (
                order_id STRING NOT NULL, user_id BIGINT, order_time TIMESTAMP_NTZ,
@@ -111,6 +116,11 @@ def load_day(day: date, dbx=None, sf=None, log=print) -> dict[str, int]:
                 s.execute("BEGIN")
                 s.execute(f"DELETE FROM raw.{name} WHERE {date_col} = %s", (day,))
                 if table.num_rows:
+                    if name == "orders":  # older orders that got more items today
+                        s.execute(
+                            "DELETE FROM raw.orders WHERE order_id IN (SELECT $1:order_id::string "
+                            f"FROM {stage_dir}/ (FILE_FORMAT => 'raw.parquet_ff'))"
+                        )
                     s.execute(
                         f"COPY INTO raw.{name} FROM {stage_dir}/ "
                         "FILE_FORMAT = (FORMAT_NAME = raw.parquet_ff) "
@@ -119,8 +129,7 @@ def load_day(day: date, dbx=None, sf=None, log=print) -> dict[str, int]:
                     # COPY doesn't apply column defaults, so stamp the load time here
                     s.execute(
                         f"UPDATE raw.{name} SET _loaded_at = CURRENT_TIMESTAMP() "
-                        f"WHERE {date_col} = %s AND _loaded_at IS NULL",
-                        (day,),
+                        "WHERE _loaded_at IS NULL"
                     )
                 s.execute("COMMIT")
                 loaded[name] = table.num_rows

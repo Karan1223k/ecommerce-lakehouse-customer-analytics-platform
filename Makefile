@@ -1,4 +1,4 @@
-.PHONY: help setup check-env spark-check db-check db-setup deploy job bronze silver stress quality slack-secret dbt-build dbt-ci dbt-docs dbt-backfill ci-fixtures airflow-up airflow-down airflow-backfill snowflake-check dbt-finance snowflake-backfill upload data download split sample profile lint test clean
+.PHONY: reset export-bi run-log help setup check-env spark-check db-check db-setup deploy job bronze silver stress quality slack-secret dbt-build dbt-ci dbt-docs dbt-backfill ci-fixtures airflow-up airflow-down airflow-backfill snowflake-check dbt-finance snowflake-backfill upload data download split sample profile lint test clean
 
 help:            ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -73,6 +73,15 @@ dbt-finance:     ## Build the finance models on Snowflake
 snowflake-backfill: ## Load days into Snowflake + reconcile: make snowflake-backfill START=2019-10-01 END=2019-11-30
 	$(SF) python -W ignore scripts/snowflake_backfill.py --start $(START) --end $(END)
 
+reset:           ## Wipe the cloud tables before a replay: make reset MODE=sample|full|all
+	$(SF) python -W ignore scripts/reset_env.py --mode $(MODE) --snowflake --yes
+
+export-bi:       ## Pull the gold tables down to Parquet in bi/exports/ (for Tableau and notebooks)
+	uv run --env-file .env python -W ignore scripts/export_bi.py
+
+run-log:         ## Durations, rows and cost of a replay: make run-log SINCE=2026-12-14T23:20:00Z
+	uv run python scripts/run_log.py --since $(SINCE)
+
 airflow-up:      ## Start Airflow in Docker (UI on http://localhost:8080)
 	$(AIRFLOW) up -d --build
 
@@ -81,7 +90,7 @@ airflow-down:    ## Stop Airflow (keeps its database)
 
 airflow-backfill: ## Replay days through ecom_daily: make airflow-backfill START=2019-10-01 END=2019-11-30
 	$(AIRFLOW) exec airflow-scheduler airflow backfill create --dag-id ecom_daily \
-		--from-date $(START) --to-date $(END) --max-active-runs 1
+		--from-date $(START) --to-date $(END) --max-active-runs 1 --reprocess-behavior completed
 
 upload:          ## Deliver one day to Databricks: make upload DATE=2019-10-01 [MODE=full]
 	uv run python scripts/upload_day.py --date $(DATE) $(if $(MODE),--mode $(MODE),)

@@ -1,11 +1,12 @@
 {{ config(
     materialized='incremental',
-    unique_key='event_id',
+    unique_key=['event_id', 'event_date'],
     incremental_strategy=('merge' if target.type == 'databricks' else 'delete+insert'),
     liquid_clustered_by=['event_date', 'event_type'],
 ) }}
 -- One row per event, linked to the product version that was valid at the time (SCD2 lookup).
 -- Revenue always uses the event's own price (D18). Incremental: only new Silver rows.
+-- event_date is in the key so the MERGE only has to look at that day's files, not all 110M rows.
 with events as (
     select * from {{ ref('stg_events') }}
     {% if is_incremental() %}
