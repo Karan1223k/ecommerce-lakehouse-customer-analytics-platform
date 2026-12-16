@@ -1,0 +1,31 @@
+segment,rfm_segment,buyers,orders,revenue
+Bargain one-timers,Hibernating,67877,67877,7262522.59
+Bargain one-timers,New customers,48917,48917,5283357.86
+Bargain one-timers,Needs attention,30338,30338,3150031.3
+Bargain one-timers,Loyal,15066,31869,2839161.16
+Bargain one-timers,At risk,9584,21317,1878349.17
+Bargain one-timers,Champions,2172,7011,501094.67
+Bargain one-timers,Promising big spenders,453,453,206091.36
+Bargain one-timers,Lost big spenders,389,389,171894.25
+Big-ticket buyers,Lost big spenders,37695,37695,31974610.63
+Big-ticket buyers,Loyal,31494,67637,34415227.26
+Big-ticket buyers,Hibernating,30123,30123,7262767.06
+Big-ticket buyers,Promising big spenders,28174,28174,24753615.04
+Big-ticket buyers,Needs attention,27414,27414,16607500.34
+Big-ticket buyers,At risk,27134,64766,32909766.92
+Big-ticket buyers,New customers,18150,18150,4423240.81
+Big-ticket buyers,Champions,4557,14212,6954824.99
+Loyal regulars,Champions,57905,394053,171027413.09
+Loyal regulars,Loyal,24087,116108,55671172.69
+Loyal regulars,At risk,14014,84595,42439459.87
+Loyal regulars,Promising big spenders,188,188,275666.23
+Loyal regulars,Needs attention,9,9,23639.96
+Loyal regulars,New customers,1,1,352.11
+Researchers,Hibernating,58317,58317,7244611.48
+Researchers,New customers,45653,45653,6252497.3
+Researchers,Loyal,39547,83609,13002785.43
+Researchers,Needs attention,29198,29198,6128180.4
+Researchers,At risk,25555,58847,9374132.36
+Researchers,Promising big spenders,9315,9315,6123133.28
+Researchers,Lost big spenders,8300,8300,5375062.46
+Researchers,Champions,5844,18223,1594131.37

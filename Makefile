@@ -1,4 +1,4 @@
-.PHONY: reset export-bi run-log help setup check-env spark-check db-check db-setup deploy job bronze silver stress quality slack-secret dbt-build dbt-ci dbt-docs dbt-backfill ci-fixtures airflow-up airflow-down airflow-backfill snowflake-check dbt-finance snowflake-backfill upload data download split sample profile lint test clean
+.PHONY: tableau-data segment-workbook reset export-bi run-log help setup check-env spark-check db-check db-setup deploy job bronze silver stress quality slack-secret dbt-build dbt-ci dbt-docs dbt-backfill ci-fixtures airflow-up airflow-down airflow-backfill snowflake-check dbt-finance snowflake-backfill upload data download split sample profile lint test clean
 
 help:            ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -78,6 +78,12 @@ reset:           ## Wipe the cloud tables before a replay: make reset MODE=sampl
 
 export-bi:       ## Pull the gold tables down to Parquet in bi/exports/ (for Tableau and notebooks)
 	uv run --env-file .env python -W ignore scripts/export_bi.py
+
+tableau-data:    ## Build the small CSVs behind the Tableau dashboard (needs export-bi + notebook 04)
+	uv run python scripts/tableau_extracts.py
+
+segment-workbook: ## Build the Excel segment workbook with the what-if sheet
+	uv run python -W ignore scripts/segment_workbook.py
 
 run-log:         ## Durations, rows and cost of a replay: make run-log SINCE=2026-12-14T23:20:00Z
 	uv run python scripts/run_log.py --since $(SINCE)

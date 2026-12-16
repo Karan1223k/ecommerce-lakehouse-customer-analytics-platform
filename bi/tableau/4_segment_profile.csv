@@ -1,0 +1,29 @@
+segment,trait,segment_average,all_buyers_average,times_average
+Bargain one-timers,Active days,2.51,5.97,0.421
+Big-ticket buyers,Active days,2.93,5.97,0.491
+Loyal regulars,Active days,11.06,5.97,1.852
+Researchers,Active days,9.3,5.97,1.557
+Bargain one-timers,Categories viewed,1.64,2.72,0.602
+Big-ticket buyers,Categories viewed,1.6,2.72,0.589
+Loyal regulars,Categories viewed,3.7,2.72,1.361
+Researchers,Categories viewed,4.18,2.72,1.537
+Bargain one-timers,Days since last order,27.57,25.55,1.079
+Big-ticket buyers,Days since last order,28.27,25.55,1.106
+Loyal regulars,Days since last order,14.1,25.55,0.552
+Researchers,Days since last order,26.42,25.55,1.034
+Bargain one-timers,Orders,1.19,2.01,0.592
+Big-ticket buyers,Orders,1.41,2.01,0.7
+Loyal regulars,Orders,6.18,2.01,3.075
+Researchers,Orders,1.4,2.01,0.698
+Bargain one-timers,Price of items viewed,116.69,300.56,0.388
+Big-ticket buyers,Price of items viewed,499.77,300.56,1.663
+Loyal regulars,Price of items viewed,356.24,300.56,1.185
+Researchers,Price of items viewed,237.4,300.56,0.79
+Bargain one-timers,Total spend,121.81,724.23,0.168
+Big-ticket buyers,Total spend,778.06,724.23,1.074
+Loyal regulars,Total spend,2800.69,724.23,3.867
+Researchers,Total spend,248.48,724.23,0.343
+Bargain one-timers,Views per visit,4.01,4.85,0.827
+Big-ticket buyers,Views per visit,3.72,4.85,0.767
+Loyal regulars,Views per visit,4.63,4.85,0.955
+Researchers,Views per visit,6.65,4.85,1.371
