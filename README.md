@@ -100,9 +100,26 @@ Two months is also short. Anyone who was already a customer before October looks
 
 ![Reconciliation in Snowflake](docs/images/snowflake/01_reconciliation_summary.png)
 
-**Slack.** The day's numbers, and a warning when a day looks odd.
+**Slack.** The day's numbers, and a warning when a day looks odd. On the left two normal days, on the right Black Friday, which gets a yellow warning but isn't stopped because it's a known event.
 
-<img src="docs/images/slack/01_daily_kpis.png" width="420" alt="Daily numbers in Slack">
+<img src="docs/images/slack/01_daily_kpis.png" width="400" alt="Daily numbers in Slack"> <img src="docs/images/slack/02_black_friday_warning.png" width="400" alt="Black Friday warning in Slack">
+
+<details>
+<summary>More screenshots from Snowflake</summary>
+
+The spending cap. The warehouse shuts off at 20 credits a month, and the whole project used 2.
+
+![Spending cap](docs/images/snowflake/04_spending_cap.png)
+
+Daily revenue, split into new and returning customers. It's 60 rows and not 61 because Nov 15 has no orders.
+
+![Daily revenue in Snowflake](docs/images/snowflake/02_daily_revenue.png)
+
+Top categories per month. Electronics is about three quarters of revenue.
+
+![Top categories](docs/images/snowflake/03_top_categories.png)
+
+</details>
 
 ## The full run
 
