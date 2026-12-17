@@ -41,14 +41,14 @@ quality:         ## Run the data quality gate on newly processed days
 slack-secret:    ## Copy SLACK_WEBHOOK_URL from .env to Databricks secrets and send a test
 	uv run python scripts/set_slack_secret.py
 
-DBT = cd dbt/lakehouse && uv run --env-file ../../.env dbt
+DBT = cd dbt/lakehouse && uv run --group dbt --env-file ../../.env dbt
 
 dbt-build:       ## Build and test the Gold layer on Databricks (dbt)
 	$(DBT) build --profiles-dir .
 
 dbt-ci:          ## Build and test the Gold layer offline on DuckDB fixtures (no cloud)
 	uv run python scripts/build_ci_db.py
-	cd dbt/lakehouse && uv run dbt build --target ci --profiles-dir . --target-path target_ci
+	cd dbt/lakehouse && uv run --group dbt dbt build --target ci --profiles-dir . --target-path target_ci
 
 dbt-docs:        ## Generate and open the dbt docs site (lineage graph)
 	$(DBT) docs generate --profiles-dir .
